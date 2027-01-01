@@ -70,6 +70,9 @@ try {
     $env:RestoreSources = $null
     & "$PSScriptRoot/test-consumers.ps1" -PackageDir $feed -WorkRoot $run
 
+    & "$PSScriptRoot/test-trademark.ps1" -PackageDir $feed -WorkRoot $run
+    & "$PSScriptRoot/test-migration.ps1" -PackageDir $feed -WorkRoot $run
+
     # Keep the sample tree inside the checkout (Git sample), with its own obj and file-app path.
     Get-ChildItem ./samples -Recurse -File | ForEach-Object {
         $relative = [IO.Path]::GetRelativePath($root, $_.FullName)
@@ -119,7 +122,9 @@ try {
     Set-Location $root
     $env:NUGET_PACKAGES = Join-Path $run 'build-cache'
     $env:RestoreSources = $previous['RestoreSources']
-    dotnet tool restore
+    $toolArgs = @()
+    if ($env:ASSEMBLYMETA_TOOL_CONFIG) { $toolArgs = @('--configfile', $env:ASSEMBLYMETA_TOOL_CONFIG) }
+    dotnet tool restore @toolArgs
     if ($LASTEXITCODE) { throw 'DocFX 还原失败' }
     dotnet docfx ./docs/docfx.json --output "$run/docs" --warningsAsErrors
     if ($LASTEXITCODE -or !(Test-Path "$run/docs/index.html")) { throw 'DocFX 构建失败' }

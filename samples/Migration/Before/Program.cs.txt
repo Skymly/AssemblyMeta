@@ -1,0 +1,18 @@
+// Reference only. Same Note.txt and Strings*.resx inputs as After/.
+using System;
+using System.Globalization;
+using Migration.Generated;
+
+Console.WriteLine(ThisAssembly.Info.Company);
+const int timeout = ThisAssembly.Constants.Http.TimeoutSeconds;
+Console.WriteLine(timeout);
+Console.WriteLine(ThisAssembly.Project.Channel);
+Console.WriteLine(ThisAssembly.Metadata.Region);
+Console.WriteLine(ThisAssembly.Git.Commit);
+Console.WriteLine(ThisAssembly.Git.Sha);
+Console.WriteLine(ThisAssembly.Git.Branch);
+Console.WriteLine(ThisAssembly.Resources.Note.Text);
+Console.WriteLine(ThisAssembly.Resources.Note.GetBytes().Length);
+using var stream = ThisAssembly.Resources.Note.GetStream();
+CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("fr");
+Console.WriteLine(ThisAssembly.Strings.User.Welcome("Ada"));

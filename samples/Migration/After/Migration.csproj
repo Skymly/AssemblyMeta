@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Migration</RootNamespace>
+    <AssemblyMetaNamespace>Migration.Generated</AssemblyMetaNamespace>
+    <AssemblyMetaVisibility>internal</AssemblyMetaVisibility>
+    <Company>Contoso</Company>
+    <Channel>preview</Channel>
+    <RepositoryCommit>0123456789abcdef0123456789abcdef01234567</RepositoryCommit>
+    <RepositoryBranch>migration</RepositoryBranch>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="AssemblyMeta" Version="[$(AssemblyMetaPackageVersion)]" />
+    <Constant Include="Http.TimeoutSeconds" Value="10" Type="int" />
+    <ProjectProperty Include="Channel" />
+    <AssemblyMetadata Include="Region" Value="EU" />
+    <EmbeddedResource Include="Note.txt" />
+  </ItemGroup>
+</Project>
