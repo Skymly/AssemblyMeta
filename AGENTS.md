@@ -15,7 +15,7 @@ Roslyn source generators that emit MSBuild/assembly metadata, constants, git met
 ## Architecture & Invariants
 
 - **`AssemblyMeta.Core`**: Holds shared models, resource/string readers, and separate emitters (`CSharpSourceEmitter`, `VisualBasicSourceEmitter`).
-- **Per-domain generators**: `AssemblyInfo`, `Constants`, `Git`, `Metadata`, `Resources`, and `Strings` each split consumer runtime/MSBuild targets (`src/AssemblyMeta.<Domain>/`), C# generator, and Visual Basic generator.
+- **Per-domain generators**: `AssemblyInfo`, `Constants`, `Git`, `Metadata`, `Project`, `Resources`, and `Strings` each split consumer runtime/MSBuild targets (`src/AssemblyMeta.<Domain>/`), C# generator, and Visual Basic generator.
 - **ADR invariants** ([`docs/adr/`](docs/adr/)):
   - Unresolved git placeholders must not be written into repository properties (ADR-0001).
   - Do not introduce a language-abstraction seam over emitters (ADR-0002); keep Visual Basic as a separate emitter (ADR-0005).

@@ -19,7 +19,7 @@
     <Copyright>Copyright © 2026 Skymly</Copyright>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="AssemblyMeta" Version="1.2.0" />
+    <PackageReference Include="AssemblyMeta" Version="1.2.1" />
     <EmbeddedResource Include="Content\Note.txt" />
   </ItemGroup>
   <ItemGroup>

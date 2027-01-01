@@ -13,6 +13,9 @@ public class ChangelogTests
         Assert.Contains("## 1.0.0", text);
         Assert.Contains("## 1.1.0", text);
         Assert.Contains("## 1.2.0", text);
+        var props = System.Xml.Linq.XDocument.Load(Path.Combine(root, "Directory.Build.props"));
+        var version = props.Descendants("AssemblyMetaPackageVersion").Single().Value;
+        Assert.Single(text.Split('\n'), line => line == "## " + version);
         Assert.Contains("Visual Basic", text);
         Assert.Contains("AssemblyMeta.AssemblyInfo", text);
         Assert.Contains("AssemblyMeta.Constants", text);
