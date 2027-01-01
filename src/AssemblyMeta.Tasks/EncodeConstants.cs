@@ -69,6 +69,11 @@ public sealed class EncodeConstants : Microsoft.Build.Utilities.Task
             Payload = PayloadCodec.EncodeConstants(Namespace, visibility, records, named.GeneratorDiagnostics);
             return !Log.HasLoggedErrors;
         }
+        catch (PayloadLimitException ex)
+        {
+            Log.LogError(null, "AM0014", null, null, 0, 0, 0, 0, "{0} Constants: {1}, FileConstants: {2}.", ex.Message, Constants?.Length ?? 0, FileConstants?.Length ?? 0);
+            return false;
+        }
         catch (Exception ex)
         {
             Log.LogErrorFromException(ex, showStackTrace: true);
