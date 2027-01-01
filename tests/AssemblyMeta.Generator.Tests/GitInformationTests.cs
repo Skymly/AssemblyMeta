@@ -90,14 +90,14 @@ public class GitInformationTests
         {
             QueriesEnabled = true,
             SourceRevisionId = "e3be6392f9afe3c1dc3947123f384df570ed9686",
-            RepositoryRoot = @"C:\Code\Skymly\AssemblyMeta",
+            RepositoryRoot = @"fixtures\repository",
             RepositoryBranch = "main",
             RepositoryUrl = "https://example.test/already",
         });
         AssertSame(resolved);
         Assert.Equal("e3be6392f9afe3c1dc3947123f384df570ed9686", resolved.Properties.Commit);
         Assert.Equal("e3be6392f", resolved.Properties.Sha);
-        Assert.Equal("C:/Code/Skymly/AssemblyMeta/", resolved.Properties.Root);
+        Assert.Equal("fixtures/repository/", resolved.Properties.Root);
         Assert.Equal("main", resolved.Properties.Branch);
         Assert.False(resolved.Generated.Unavailable);
 

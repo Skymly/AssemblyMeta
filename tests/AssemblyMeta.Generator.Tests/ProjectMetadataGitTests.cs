@@ -45,7 +45,7 @@ public class ProjectMetadataGitTests
             Visibility = MemberVisibility.Public,
             Commit = "e3be6392f9afe3c1dc3947123f384df570ed9686",
             Sha = "e3be6392f",
-            Root = "C:/Code/Skymly/AssemblyMeta/",
+            Root = "fixtures/repository/",
             Url = "https://github.com/Skymly/AssemblyMeta.git",
             Branch = "pr15",
             Unavailable = true,
@@ -123,7 +123,7 @@ public class ProjectMetadataGitTests
         {
             Commit = "e3be6392f9afe3c1dc3947123f384df570ed9686",
             Sha = "e3be6392f",
-            Root = "C:/Code/Skymly/AssemblyMeta/",
+            Root = "fixtures/repository/",
             Url = "https://github.com/Skymly/AssemblyMeta.git",
             Branch = "main",
         });
@@ -145,7 +145,7 @@ public class ProjectMetadataGitTests
         {
             Commit = "e3be6392f9afe3c1dc3947123f384df570ed9686",
             Sha = "e3be6392f",
-            Root = "C:/Code/Skymly/AssemblyMeta/",
+            Root = "fixtures/repository/",
             Url = "https://github.com/Skymly/AssemblyMeta.git",
             Branch = "main",
         }), SourceKind.Git, 1100);

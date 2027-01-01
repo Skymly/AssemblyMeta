@@ -14,7 +14,7 @@
 - `TA#n` 指 `https://github.com/devlooped/ThisAssembly/issues/n`（PR 同址跳转）。`moq#n`、`SponsorLink#n` 同理，仓库为 devlooped/moq、devlooped/SponsorLink。`AM#n` 指 `https://github.com/Skymly/AssemblyMeta/issues/n`。
 - `AM:路径:行` 指本仓 HEAD `787e764` 的工作区。
 - 已有调研稿 [thisassembly-parity.md](thisassembly-parity.md) 锁定 v2.1.6 标签，只写调用方可观察行为。本文不改它。它的「未核实清单」第 2 条（赞助诊断码）由本文 §5.6 回答。
-- 工作底稿在仓外，未提交：`C:\Code\Skymly\ref\_notes\thisassembly-factsheet.md`、`assemblymeta-factsheet.md`（按包、带行号的源码事实清单），`thisassembly_eco.py` 与 `thisassembly-eco\raw.json`、`summary.txt`（生态数据脚本与原始结果），`%TEMP%\am-research\`（17 个 nupkg 及解包目录、Git 分支复现工程）。
+- 工作底稿在仓外，未提交：`thisassembly-factsheet.md`、`assemblymeta-factsheet.md`（按包、带行号的源码事实清单），`thisassembly_eco.py` 与 `thisassembly-eco\raw.json`、`summary.txt`（生态数据脚本与原始结果），`%TEMP%\am-research\`（17 个 nupkg 及解包目录、Git 分支复现工程）。
 
 ## 0. 结论摘要
 
@@ -40,7 +40,7 @@
 |---|---|
 | star / fork / watcher | 532 / 24 / 5 |
 | `open_issues_count` | 3。实际是 1 个 issue 加 2 个 PR。那个 issue 是维护者自己的 OSMF 公告 `TA#480`。两个 PR：`TA#525` 是维护者的文件同步，`TA#526` 是外部修复。 |
-| 近 6 个月（2026-04-24 起）main 提交 | 25 个。dependabot 11、devlooped-bot 7、kzu 6、Copilot 1。只分布在 6 天里：06-22、07-09、08-27（11 个，当天连发 v2.1.3、v2.1.4、v2.1.5）、09-28（v2.1.6）、10-06、10-08。 |
+| 近 6 个月（2026-04-24 起）main 提交 | 25 个。dependabot 11、devlooped-bot 7、kzu 6、其他贡献者 1。只分布在 6 天里：06-22、07-09、08-27（11 个，当天连发 v2.1.3、v2.1.4、v2.1.5）、09-28（v2.1.6）、10-06、10-08。 |
 | 近 12 / 24 个月提交 | 27 / 101。2025-11 到 2026-03 连续五个月没有提交。 |
 | 发布 | 2.1.0 到 2.1.2 在 2025-10-16、17 两天发出。之后十个月没有发布，直到 2026-08-27 一天连发三版，2026-09-28 发 2.1.6。 |
 | 历史贡献者 | kzu 316，devlooped-bot 170，dependabot 96，viceroypenguin 12，另有 5 人各 1 次。kzu 占人类提交的 95%（316/333）。 |

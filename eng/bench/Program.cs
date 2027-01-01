@@ -45,7 +45,7 @@ var cases = new (string Name, Func<string?> Run)[]
     {
         Commit = "0123456789abcdef",
         Sha = "012345678",
-        Root = "C:/Code/Skymly/AssemblyMeta/",
+        Root = "fixtures/repository/",
         Url = "https://github.com/Skymly/AssemblyMeta",
         Branch = "goal/v1",
     }))),
