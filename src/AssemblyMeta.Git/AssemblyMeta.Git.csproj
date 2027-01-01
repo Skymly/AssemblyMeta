@@ -6,7 +6,7 @@
     <AssemblyMetaVisualBasicGeneratorProject>$(MSBuildThisFileDirectory)..\AssemblyMeta.Git.VisualBasic.Generator\AssemblyMeta.Git.VisualBasic.Generator.csproj</AssemblyMetaVisualBasicGeneratorProject>
     <AssemblyMetaVisualBasicGeneratorProjectDir>$(MSBuildThisFileDirectory)..\AssemblyMeta.Git.VisualBasic.Generator\</AssemblyMetaVisualBasicGeneratorProjectDir>
     <AssemblyMetaVisualBasicGeneratorAssembly>AssemblyMeta.Git.VisualBasic.Generator.dll</AssemblyMetaVisualBasicGeneratorAssembly>
-    <AssemblyMetaBuildTransitiveDir>$(MSBuildThisFileDirectory)</AssemblyMetaBuildTransitiveDir>
+    <AssemblyMetaBuildDir>$(MSBuildThisFileDirectory)</AssemblyMetaBuildDir>
     <AssemblyMetaPackageReadme>$(MSBuildThisFileDirectory)README.md</AssemblyMetaPackageReadme>
     <PackageId>AssemblyMeta.Git</PackageId>
     <Description>Generates git information from SourceLink and CI environments as AssemblyMeta.Git compile-time constants. / 把 SourceLink 与 CI 环境中的 Git 信息生成为 AssemblyMeta.Git 编译期常量。</Description>

@@ -1,5 +1,10 @@
 <Project>
   <Import Project="$(MSBuildThisFileDirectory)AssemblyMeta.Namespace.targets" Condition="'$(_AssemblyMetaNamespaceTargetsImported)' != 'true'" />
+  <ItemGroup>
+    <PackageReference Update="AssemblyMeta.Resources" PrivateAssets="all" />
+    <PackageReference Update="AssemblyMeta" PrivateAssets="all" />
+  </ItemGroup>
+
   <PropertyGroup>
     <_AssemblyMetaResourcesTasksAssembly>$(MSBuildThisFileDirectory)../tasks/netstandard2.0/AssemblyMeta.Tasks.dll</_AssemblyMetaResourcesTasksAssembly>
   </PropertyGroup>

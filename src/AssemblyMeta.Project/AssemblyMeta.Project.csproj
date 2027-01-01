@@ -6,7 +6,7 @@
     <AssemblyMetaVisualBasicGeneratorProject>$(MSBuildThisFileDirectory)..\AssemblyMeta.Project.VisualBasic.Generator\AssemblyMeta.Project.VisualBasic.Generator.csproj</AssemblyMetaVisualBasicGeneratorProject>
     <AssemblyMetaVisualBasicGeneratorProjectDir>$(MSBuildThisFileDirectory)..\AssemblyMeta.Project.VisualBasic.Generator\</AssemblyMetaVisualBasicGeneratorProjectDir>
     <AssemblyMetaVisualBasicGeneratorAssembly>AssemblyMeta.Project.VisualBasic.Generator.dll</AssemblyMetaVisualBasicGeneratorAssembly>
-    <AssemblyMetaBuildTransitiveDir>$(MSBuildThisFileDirectory)</AssemblyMetaBuildTransitiveDir>
+    <AssemblyMetaBuildDir>$(MSBuildThisFileDirectory)</AssemblyMetaBuildDir>
     <AssemblyMetaPackageReadme>$(MSBuildThisFileDirectory)README.md</AssemblyMetaPackageReadme>
     <PackageId>AssemblyMeta.Project</PackageId>
     <Description>Generates opt-in project properties as AssemblyMeta.Project compile-time constants. / 把 opt-in 的项目属性生成为 AssemblyMeta.Project 编译期常量。</Description>

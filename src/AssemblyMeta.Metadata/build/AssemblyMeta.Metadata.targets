@@ -1,5 +1,10 @@
 <Project>
   <Import Project="$(MSBuildThisFileDirectory)AssemblyMeta.Namespace.targets" Condition="'$(_AssemblyMetaNamespaceTargetsImported)' != 'true'" />
+  <ItemGroup>
+    <PackageReference Update="AssemblyMeta.Metadata" PrivateAssets="all" />
+    <PackageReference Update="AssemblyMeta" PrivateAssets="all" />
+  </ItemGroup>
+
   <PropertyGroup>
     <_AssemblyMetaMetadataTasksAssembly>$(MSBuildThisFileDirectory)../tasks/netstandard2.0/AssemblyMeta.Tasks.dll</_AssemblyMetaMetadataTasksAssembly>
     <!-- 外层多目标构建没有 GetAssemblyAttributes，不要因此失败。 -->

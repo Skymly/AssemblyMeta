@@ -6,7 +6,7 @@
     <AssemblyMetaVisualBasicGeneratorProject>$(MSBuildThisFileDirectory)..\AssemblyMeta.AssemblyInfo.VisualBasic.Generator\AssemblyMeta.AssemblyInfo.VisualBasic.Generator.csproj</AssemblyMetaVisualBasicGeneratorProject>
     <AssemblyMetaVisualBasicGeneratorProjectDir>$(MSBuildThisFileDirectory)..\AssemblyMeta.AssemblyInfo.VisualBasic.Generator\</AssemblyMetaVisualBasicGeneratorProjectDir>
     <AssemblyMetaVisualBasicGeneratorAssembly>AssemblyMeta.AssemblyInfo.VisualBasic.Generator.dll</AssemblyMetaVisualBasicGeneratorAssembly>
-    <AssemblyMetaBuildTransitiveDir>$(MSBuildThisFileDirectory)</AssemblyMetaBuildTransitiveDir>
+    <AssemblyMetaBuildDir>$(MSBuildThisFileDirectory)</AssemblyMetaBuildDir>
     <AssemblyMetaPackageReadme>$(MSBuildThisFileDirectory)README.md</AssemblyMetaPackageReadme>
     <PackageId>AssemblyMeta.AssemblyInfo</PackageId>
     <Description>Generates the 9 SDK default assembly attributes as AssemblyMeta.Info compile-time constants. / 把 SDK 默认的 9 个程序集特性生成为 AssemblyMeta.Info 编译期常量。</Description>

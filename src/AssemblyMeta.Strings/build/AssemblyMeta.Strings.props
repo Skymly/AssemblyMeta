@@ -1,0 +1,15 @@
+<Project>
+  <!-- 未设置的命名空间先记成哨兵，项目文件里的空字符串会盖掉它。 -->
+  <Import Project="$(MSBuildThisFileDirectory)AssemblyMeta.Namespace.props" Condition="'$(_AssemblyMetaNamespacePropsImported)' != 'true'" />
+  <ItemGroup>
+    <CompilerVisibleProperty Include="AssemblyMeta_StringsNamespace" />
+    <CompilerVisibleProperty Include="AssemblyMeta_StringsVisibility" />
+    <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="AssemblyMeta_Link" />
+    <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="AssemblyMeta_RelativeDir" />
+    <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="AssemblyMeta_Filename" />
+    <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="AssemblyMeta_Extension" />
+    <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="AssemblyMeta_WithCulture" />
+    <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="AssemblyMeta_Culture" />
+    <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="AssemblyMeta_AssemblyMetaStrings" />
+  </ItemGroup>
+</Project>

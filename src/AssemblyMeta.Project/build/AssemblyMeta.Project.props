@@ -6,9 +6,6 @@
     <CompilerVisibleItemMetadata Include="ProjectProperty" MetadataName="Value" />
     <CompilerVisibleItemMetadata Include="ProjectProperty" MetadataName="Comment" />
 
-    <PackageReference Update="AssemblyMeta.Project" PrivateAssets="all" />
-    <PackageReference Update="AssemblyMeta" PrivateAssets="all" />
-
     <!-- 与 ThisAssembly.Project 相同的默认 opt-in。调用方仍可用 Remove 去掉。 -->
     <ProjectProperty Include="AssemblyName" />
     <ProjectProperty Include="RootNamespace" />

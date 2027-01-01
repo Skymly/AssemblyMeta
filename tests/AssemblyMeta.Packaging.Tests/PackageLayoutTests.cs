@@ -33,7 +33,7 @@ public class PackageLayoutTests
         try
         {
             var packed = Pack(root, output);
-            Assert.Equal(0, packed.ExitCode);
+            Assert.True(packed.ExitCode == 0, packed.Text);
             Assert.DoesNotMatch(@"(?i)warning [A-Z]{2}\d+", packed.Text);
             Assert.DoesNotMatch(@"[1-9]\d* 个警告", packed.Text);
             Assert.DoesNotMatch(@"[1-9]\d* Warning", packed.Text);
@@ -87,9 +87,11 @@ public class PackageLayoutTests
                 {
                     Assert.Contains(package.Entries, entry => entry.StartsWith("tasks/netstandard2.0/", StringComparison.Ordinal));
                 }
-                Assert.Contains(package.Entries, entry => entry.StartsWith("buildTransitive/", StringComparison.Ordinal));
-                Assert.Contains("buildTransitive/AssemblyMeta.Namespace.props", package.Entries, StringComparer.Ordinal);
-                Assert.Contains("buildTransitive/AssemblyMeta.Namespace.targets", package.Entries, StringComparer.Ordinal);
+                Assert.DoesNotContain(package.Entries, entry => entry.StartsWith("buildTransitive/", StringComparison.Ordinal));
+                Assert.Contains($"build/{id}.props", package.Entries);
+                Assert.Contains($"build/{id}.targets", package.Entries);
+                Assert.Contains("build/AssemblyMeta.Namespace.props", package.Entries, StringComparer.Ordinal);
+                Assert.Contains("build/AssemblyMeta.Namespace.targets", package.Entries, StringComparer.Ordinal);
 
                 var dlls = package.Entries.Where(entry => entry.EndsWith(".dll", StringComparison.Ordinal)).ToArray();
                 Assert.NotEmpty(dlls);
@@ -113,6 +115,16 @@ public class PackageLayoutTests
                 Assert.Contains("github.com/Skymly/AssemblyMeta", package.RepositoryUrl, StringComparison.OrdinalIgnoreCase);
                 Assert.False(string.IsNullOrWhiteSpace(package.Tags));
                 Assert.True(string.IsNullOrEmpty(package.Icon));
+                Assert.Equal(File.ReadAllText(Path.Combine(root, "src", package.Id, "README.md")), package.ReadmeText);
+            }
+
+            // Export the exact archives whose layout, versions and symbols passed above.
+            if (Environment.GetEnvironmentVariable("ASSEMBLYMETA_VERIFIED_FEED") is { Length: > 0 } feed)
+            {
+                foreach (var path in packages)
+                {
+                    File.Copy(path, Path.Combine(feed, Path.GetFileName(path)));
+                }
             }
         }
         finally
@@ -158,7 +170,9 @@ public class PackageLayoutTests
 
     private static (int ExitCode, string Text) Pack(string root, string output)
     {
-        var start = new ProcessStartInfo("dotnet", "pack \"" + Path.Combine(root, "AssemblyMeta.slnx") + "\" -c Release -o \"" + output + "\"")
+        // Reusable MSBuild workers can keep both pipe handles open long after pack exits.
+        // Limit node lifetime only for this child, and still drain every diagnostic.
+        var start = new ProcessStartInfo("dotnet", "pack \"" + Path.Combine(root, "AssemblyMeta.slnx") + "\" -c Release -o \"" + output + "\" -nr:false")
         {
             WorkingDirectory = root,
             RedirectStandardOutput = true,
@@ -180,6 +194,7 @@ public class PackageLayoutTests
         public required string Description { get; init; }
         public required string Authors { get; init; }
         public required string License { get; init; }
+        public required string ReadmeText { get; init; }
         public required string Readme { get; init; }
         public required string RepositoryUrl { get; init; }
         public required string Tags { get; init; }
@@ -196,6 +211,7 @@ public class PackageLayoutTests
             var doc = XDocument.Load(stream);
             var ns = doc.Root!.Name.Namespace;
             var metadata = doc.Root.Element(ns + "metadata")!;
+            Assert.Equal("true", Value(metadata, ns, "developmentDependency"));
             var repository = metadata.Element(ns + "repository");
             var dependencies = metadata
                 .Element(ns + "dependencies")?
@@ -204,6 +220,19 @@ public class PackageLayoutTests
                 .Select(item => (string?)item.Attribute("id") ?? "")
                 .Where(id => id.Length > 0)
                 .ToArray() ?? Array.Empty<string>();
+            foreach (var dependency in metadata.Descendants(ns + "dependency"))
+            {
+                Assert.Equal(Value(metadata, ns, "version"), (string?)dependency.Attribute("version"));
+                Assert.DoesNotContain("Build", (string?)dependency.Attribute("exclude") ?? "", StringComparison.OrdinalIgnoreCase);
+                Assert.DoesNotContain("Analyzers", (string?)dependency.Attribute("exclude") ?? "", StringComparison.OrdinalIgnoreCase);
+            }
+
+            if (Value(metadata, ns, "id") != "AssemblyMeta")
+            {
+                Assert.Empty(dependencies);
+            }
+
+            using var reader = new StreamReader(zip.GetEntry("README.md")!.Open());
             return new Package
             {
                 Path = path,
@@ -212,6 +241,7 @@ public class PackageLayoutTests
                 Description = Value(metadata, ns, "description"),
                 Authors = Value(metadata, ns, "authors"),
                 License = Value(metadata, ns, "license"),
+                ReadmeText = reader.ReadToEnd(),
                 Readme = Value(metadata, ns, "readme"),
                 RepositoryUrl = (string?)repository?.Attribute("url") ?? "",
                 Tags = Value(metadata, ns, "tags"),
