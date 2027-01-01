@@ -93,14 +93,54 @@ public partial class VisualBasicEmissionTests
     }
 
     [Theory]
+    [InlineData("256", "byte")]
+    [InlineData("-1", "uint")]
+    [InlineData("0x80000000", "int")]
+    [InlineData("0x10000000000000000UL", "ulong")]
+    [InlineData("1e+", "double")]
+    [InlineData("1.f", "float")]
+    [InlineData("1.D", "double")]
+    [InlineData("-1.m", "decimal")]
+    [InlineData("1.e3", "double")]
+    [InlineData("1e400", "double")]
+    [InlineData("1_", "int")]
+    [InlineData("0xFF_", "int")]
+    [InlineData("1_e2", "double")]
+    [InlineData("_1", "int")]
+    [InlineData("1.5", "int")]
+    [InlineData("0x1Fu", "longlong")]
+    [InlineData("0x1FUL", "int")]
+    public void Invalid_numeric_member_is_omitted_without_losing_siblings(string value, string type)
+    {
+        var payload = PayloadCodec.EncodeConstants("Sample", MemberVisibility.Internal,
+            new[] { new ConstantRecord("BadNumber", value, type, ""), new ConstantRecord("Good", "42", "int", "") },
+            Array.Empty<DiagnosticReport>());
+        var result = VisualBasicSourceEmission.Emit(payload, SourceKind.Constants);
+        Assert.Equal("AM0013", Assert.Single(result.Diagnostics).Id);
+        Assert.DoesNotContain("BadNumber", result.Source);
+        Assert.Equal(42, ReadConstants(CompileVisualBasic(result.Source!, "RejectedNumber"))["Good"]);
+    }
+
+    [Theory]
     [InlineData("0x1F", "int")]
+    [InlineData("-0x8000", "short")]
+    [InlineData("-0x80000000", "int")]
+    [InlineData("-9223372036854775808L", "long")]
+    [InlineData("0xFFFF_FFFF_FFFF_FFFFlU", "ulong")]
+    [InlineData("79228162514264337593543950335m", "decimal")]
+    [InlineData("3.40282347e38f", "float")]
+    [InlineData("1.0f", "float")]
+    [InlineData("1.0e-3d", "double")]
+    [InlineData("-1.0m", "decimal")]
     [InlineData("-0X_Fd", "int")]
     [InlineData("0xFF_FF_FF_FDu", "uint")]
     [InlineData("0x1FUL", "ulong")]
+    [InlineData("-0", "ulong")]
+    [InlineData("-0x0", "System.UInt64")]
     [InlineData("0x1F", "float")]
     [InlineData("0xFFFFFFFF", "double")]
     [InlineData("-0x1D", "decimal")]
-    public void Hexadecimal_constants_match_csharp(string value, string type)
+    public void Numeric_constants_match_csharp(string value, string type)
     {
         var payload = PayloadCodec.EncodeConstants(
             "Sample",
@@ -114,6 +154,39 @@ public partial class VisualBasicEmissionTests
         var csharpValue = ReadConstants(CompileCSharp(csharp.Source!, "CSharpHexConstant"))["Value"];
         var visualBasicValue = ReadConstants(CompileVisualBasic(visualBasic.Source!, "VisualBasicHexConstant"))["Value"];
         Assert.Equal(csharpValue, visualBasicValue);
+    }
+
+    [Theory]
+    [InlineData("Sample", true)]
+    [InlineData(null, false)]
+    public void Info_project_metadata_and_git_match_csharp_under_a_consumer_root(string? ns, bool isPublic)
+    {
+        var visibility = isPublic ? MemberVisibility.Public : MemberVisibility.Internal;
+        var records = new[] { new ConstantRecord("Class", "first\r\n\"第二行\"\t", "string", "") };
+        var cases = new[]
+        {
+            (SourceKind.AssemblyInfo, PayloadCodec.EncodeAssemblyInfo(new AssemblyInfoModel
+                { Namespace = ns, Visibility = visibility, Company = "A & B" }), "Info", "Company", "A & B"),
+            (SourceKind.Project, PayloadCodec.EncodeProject(ns, visibility, records), "Project", "Class", "first\n\"第二行\"\t"),
+            (SourceKind.Metadata, PayloadCodec.EncodeMetadata(ns, visibility, records), "Metadata", "Class", "first\n\"第二行\"\t"),
+            (SourceKind.Git, PayloadCodec.EncodeGit(new GitModel
+                { Namespace = ns, Visibility = visibility, Branch = "feature/vb", Commit = "e3be6392f9afe3c1dc3947123f384df570ed9686" }),
+                "Git", "Branch", "feature/vb"),
+        };
+        foreach (var (kind, payload, area, name, expected) in cases)
+        {
+            var vb = VisualBasicSourceEmission.Emit(payload, kind);
+            var cs = SourceEmission.Emit(payload, kind, 1200);
+            Assert.Contains("Option Strict On", vb.Source);
+            var assembly = CompileVisualBasic(vb.Source!, "Vb" + area);
+            var root = assembly.GetType(ns is null ? "AssemblyMeta" : ns + ".AssemblyMeta", throwOnError: true)!;
+            Assert.Equal(isPublic, root.IsPublic);
+            var field = root.GetNestedType(area)!.GetField(name)!;
+            Assert.Equal(isPublic, field.IsInitOnly);
+            Assert.Equal(!isPublic, field.IsLiteral);
+            Assert.Equal(expected, field.GetValue(null));
+            Assert.Equal(expected, ReadConstants(CompileCSharp(cs.Source!, "Cs" + area))[name]);
+        }
     }
 
     [Fact]
@@ -142,7 +215,16 @@ public partial class VisualBasicEmissionTests
         Assert.DoesNotContain("foo", result.Source, StringComparison.Ordinal);
         Assert.Contains("[Dim]", result.Source);
         Assert.Contains("[When]", result.Source);
-        CompileVisualBasic(result.Source!, "VisualBasicRejected");
+        var accepted = ReadConstants(CompileVisualBasic(result.Source!, "VisualBasicRejected"));
+        Assert.Equal("keyword", accepted["Dim"]);
+        Assert.Equal("kept", accepted["When"]);
+        var distinct = PayloadCodec.EncodeConstants("Sample", MemberVisibility.Internal,
+            new[] { new ConstantRecord("Foo", "one", "string", ""), new ConstantRecord("foo", "two", "string", "") },
+            Array.Empty<DiagnosticReport>());
+        var cs = SourceEmission.Emit(distinct, SourceKind.Constants, 1200);
+        var values = ReadConstants(CompileCSharp(cs.Source!, "CaseSensitive"));
+        Assert.Equal("one", values["Foo"]);
+        Assert.Equal("two", values["foo"]);
 
         var resource = PayloadCodec.EncodeResources(
             "Sample",
@@ -259,6 +341,7 @@ public partial class VisualBasicEmissionTests
     {
         var options = new VisualBasicCompilationOptions(
                 OutputKind.DynamicallyLinkedLibrary,
+                rootNamespace: "Consumer.Root",
                 optionStrict: OptionStrict.On,
                 optionExplicit: true,
                 optionInfer: infer)
