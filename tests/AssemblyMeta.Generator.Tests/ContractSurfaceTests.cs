@@ -158,7 +158,7 @@ public class ContractSurfaceTests
         Assert.True(resourceDocs > resourceText.IndexOf("public static partial class Content", StringComparison.Ordinal));
         Assert.Contains("public static string Text\n", resourceText.Substring(resourceDocs));
         Assert.Contains("public static byte[] GetBytes()", resources.Source);
-        Assert.Contains("public static System.IO.Stream GetStream()", resources.Source);
+        Assert.Contains("public static global::System.IO.Stream GetStream()", resources.Source);
         Assert.Contains("Demo.Content.Docs.License.md", resources.Source);
 
         var strings = new CSharpSourceEmitter().EmitStrings(new ConstantsModel

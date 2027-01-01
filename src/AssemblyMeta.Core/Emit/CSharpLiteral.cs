@@ -46,7 +46,7 @@ internal static class CSharpLiteral
                     builder.Append("\\0");
                     break;
                 default:
-                    if (char.IsControl(ch))
+                    if (char.IsControl(ch) || ch is '\u2028' or '\u2029')
                     {
                         builder.Append("\\u");
                         builder.Append(((int)ch).ToString("x4"));

@@ -129,7 +129,8 @@ internal sealed class VisualBasicSourceEmitter
             indent++;
             WriteNestedClassOpen(builder, indent, "Resources", "Strongly-typed access to embedded resources. Text is read as UTF-8 and cached; GetBytes and GetStream reopen the resource. / 嵌入资源的强类型访问。Text 按 UTF-8 读取并缓存，GetBytes 与 GetStream 每次重新打开。");
             indent++;
-            var wroteAny = EmitResourceChildren(builder, root, indent);
+            var manifest = "Global." + (string.IsNullOrEmpty(ns) ? "" : ns + ".") + "AssemblyMeta.Resources.Manifest";
+            var wroteAny = EmitResourceChildren(builder, root, indent, manifest);
             if (wroteAny)
             {
                 WriteManifest(builder, indent);
@@ -223,11 +224,10 @@ internal sealed class VisualBasicSourceEmitter
             return;
         }
 
-        var needsRuntime = false;
         string rhs;
         if (IdentifierSanitizer.IsStringType(typeName))
         {
-            rhs = VisualBasicIdentifiers.FormatString(constant.Value, out needsRuntime);
+            rhs = VisualBasicIdentifiers.FormatString(constant.Value);
         }
         else if (!VisualBasicIdentifiers.TryFormatValue(typeName, constant.Value, out rhs))
         {
@@ -249,7 +249,7 @@ internal sealed class VisualBasicSourceEmitter
         node.LeafPath = name;
         node.TypeName = visualBasicType;
         node.Rhs = rhs;
-        node.UseConst = visibility != MemberVisibility.Public && IdentifierSanitizer.IsConstEligible(typeName) && !needsRuntime;
+        node.UseConst = visibility != MemberVisibility.Public && IdentifierSanitizer.IsConstEligible(typeName);
         node.Comment = constant.Comment;
     }
 
@@ -310,6 +310,13 @@ internal sealed class VisualBasicSourceEmitter
         identifiers = new string[segments.Length];
         for (var i = 0; i < segments.Length; i++)
         {
+            if (VisualBasicIdentifiers.Bare(segments[i]) == "_")
+            {
+                diagnostics.Add(Error("AM0002", "Invalid VB identifier / VB 标识符无效",
+                    $"Use a name longer than _ in {name}. / 请将 {name} 中单独的下划线改为有效标识符。"));
+                return false;
+            }
+
             if (namesAreFinal)
             {
                 if (!IdentifierSanitizer.IsValidIdentifier(segments[i]))
@@ -437,6 +444,7 @@ internal sealed class VisualBasicSourceEmitter
 
     private static void EmitConstantChildren(StringBuilder builder, Node node, int indent)
     {
+        node.ChildOrder.Sort(StringComparer.Ordinal);
         foreach (var name in node.ChildOrder)
         {
             var child = node.Children[name];
@@ -457,9 +465,10 @@ internal sealed class VisualBasicSourceEmitter
         }
     }
 
-    private static bool EmitResourceChildren(StringBuilder builder, Node node, int indent)
+    private static bool EmitResourceChildren(StringBuilder builder, Node node, int indent, string manifest)
     {
         var wrote = false;
+        node.ChildOrder.Sort(StringComparer.Ordinal);
         foreach (var name in node.ChildOrder)
         {
             var child = node.Children[name];
@@ -473,11 +482,11 @@ internal sealed class VisualBasicSourceEmitter
             WriteNestedClassOpen(builder, indent, child.Display, summary);
             if (child.Resource is not null && child.Children.Count == 0)
             {
-                WriteResourceMembers(builder, indent + 1, child.Resource);
+                WriteResourceMembers(builder, indent + 1, child.Resource, manifest);
             }
             else
             {
-                EmitResourceChildren(builder, child, indent + 1);
+                EmitResourceChildren(builder, child, indent + 1, manifest);
             }
 
             WriteClassClose(builder, indent);
@@ -519,23 +528,23 @@ internal sealed class VisualBasicSourceEmitter
     private static void WriteStringMember(StringBuilder builder, int indent, MemberVisibility visibility, string name, string? value, string summary)
     {
         WriteSummary(builder, indent, summary);
-        var rhs = VisualBasicIdentifiers.FormatString(value, out var needsRuntime);
-        var useConst = visibility != MemberVisibility.Public && !needsRuntime;
+        var rhs = VisualBasicIdentifiers.FormatString(value);
+        var useConst = visibility != MemberVisibility.Public;
         var keyword = useConst ? "Const" : "Shared ReadOnly";
         Line(builder, indent, "Public " + keyword + " " + VisualBasicIdentifiers.Escape(name) + " As String = " + rhs);
         builder.Append('\n');
     }
 
-    private static void WriteResourceMembers(StringBuilder builder, int indent, ResourceRecord resource)
+    private static void WriteResourceMembers(StringBuilder builder, int indent, ResourceRecord resource, string manifest)
     {
-        var literal = VisualBasicIdentifiers.FormatString(resource.ManifestName, out _);
+        var literal = VisualBasicIdentifiers.FormatString(resource.ManifestName);
         Line(builder, indent, "Private Shared _loaded As Boolean");
         Line(builder, indent, "Private Shared _text As String");
         builder.Append('\n');
         Line(builder, indent, "Public Shared ReadOnly Property Text As String");
         Line(builder, indent, "Get");
         Line(builder, indent + 1, "If Not _loaded Then");
-        Line(builder, indent + 2, "_text = Manifest.ReadText(" + literal + ")");
+        Line(builder, indent + 2, "_text = " + manifest + ".ReadText(" + literal + ")");
         Line(builder, indent + 2, "_loaded = True");
         Line(builder, indent + 1, "End If");
         Line(builder, indent + 1, "Return _text");
@@ -543,11 +552,11 @@ internal sealed class VisualBasicSourceEmitter
         Line(builder, indent, "End Property");
         builder.Append('\n');
         Line(builder, indent, "Public Shared Function GetBytes() As Byte()");
-        Line(builder, indent + 1, "Return Manifest.ReadBytes(" + literal + ")");
+        Line(builder, indent + 1, "Return " + manifest + ".ReadBytes(" + literal + ")");
         Line(builder, indent, "End Function");
         builder.Append('\n');
-        Line(builder, indent, "Public Shared Function GetStream() As System.IO.Stream");
-        Line(builder, indent + 1, "Return Manifest.Open(" + literal + ")");
+        Line(builder, indent, "Public Shared Function GetStream() As Global.System.IO.Stream");
+        Line(builder, indent + 1, "Return " + manifest + ".Open(" + literal + ")");
         Line(builder, indent, "End Function");
         builder.Append('\n');
     }
@@ -556,19 +565,20 @@ internal sealed class VisualBasicSourceEmitter
     {
         Line(builder, indent, "Private Class Manifest");
         var inner = indent + 1;
-        Line(builder, inner, "Private Shared ReadOnly Assembly As System.Reflection.Assembly = GetType(AssemblyMeta).Assembly");
+        Line(builder, inner, "Private Shared ReadOnly Assembly As Global.System.Reflection.Assembly = GetType(Manifest).Assembly");
         builder.Append('\n');
-        Line(builder, inner, "Public Shared Function Open(name As String) As System.IO.Stream");
-        Line(builder, inner + 1, "Dim stream = Assembly.GetManifestResourceStream(name)");
+        Line(builder, inner, "Public Shared Function Open(name As String) As Global.System.IO.Stream");
+        Line(builder, inner + 1, "Dim stream As Global.System.IO.Stream = Assembly.GetManifestResourceStream(name)");
         Line(builder, inner + 1, "If stream Is Nothing Then");
-        Line(builder, inner + 2, "Throw New System.InvalidOperationException(\"Embedded resource “\" & name & \"” was not found. / 找不到嵌入资源“\" & name & \"”。\")");
+        var message = VisualBasicIdentifiers.FormatString("Embedded resource “{0}” was not found. / 找不到嵌入资源“{0}”。");
+        Line(builder, inner + 2, "Throw New Global.System.InvalidOperationException(String.Format(" + message + ", name))");
         Line(builder, inner + 1, "End If");
         Line(builder, inner + 1, "Return stream");
         Line(builder, inner, "End Function");
         builder.Append('\n');
         Line(builder, inner, "Public Shared Function ReadBytes(name As String) As Byte()");
-        Line(builder, inner + 1, "Using stream As System.IO.Stream = Open(name)");
-        Line(builder, inner + 2, "Using memory As New System.IO.MemoryStream()");
+        Line(builder, inner + 1, "Using stream As Global.System.IO.Stream = Open(name)");
+        Line(builder, inner + 2, "Using memory As New Global.System.IO.MemoryStream()");
         Line(builder, inner + 3, "stream.CopyTo(memory)");
         Line(builder, inner + 3, "Return memory.ToArray()");
         Line(builder, inner + 2, "End Using");
@@ -576,8 +586,8 @@ internal sealed class VisualBasicSourceEmitter
         Line(builder, inner, "End Function");
         builder.Append('\n');
         Line(builder, inner, "Public Shared Function ReadText(name As String) As String");
-        Line(builder, inner + 1, "Using stream As System.IO.Stream = Open(name)");
-        Line(builder, inner + 2, "Using reader As New System.IO.StreamReader(stream, System.Text.Encoding.UTF8, True)");
+        Line(builder, inner + 1, "Using stream As Global.System.IO.Stream = Open(name)");
+        Line(builder, inner + 2, "Using reader As New Global.System.IO.StreamReader(stream, Global.System.Text.Encoding.UTF8, True)");
         Line(builder, inner + 3, "Return reader.ReadToEnd()");
         Line(builder, inner + 2, "End Using");
         Line(builder, inner + 1, "End Using");
@@ -652,7 +662,8 @@ internal sealed class VisualBasicSourceEmitter
     private static void WriteSummary(StringBuilder builder, int indent, string summary)
     {
         Line(builder, indent, "''' <summary>");
-        var normalized = summary.Replace("\r\n", "\n").Replace("\r", "\n");
+        var normalized = summary.Replace("\r\n", "\n").Replace("\r", "\n")
+            .Replace('\u2028', '\n').Replace('\u2029', '\n').Replace('\u0085', '\n');
         var lines = normalized.Split('\n');
         foreach (var line in lines)
         {
