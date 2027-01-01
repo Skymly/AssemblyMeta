@@ -7,14 +7,28 @@ namespace AssemblyMeta.Core;
 /// <summary>读取 resx 里的字符串项。带 type 或 mimetype 的非字符串项记入 skipped。</summary>
 public static class ResxReader
 {
-    public readonly record struct Entry(string Name, string Value, string Comment);
+    public readonly record struct Entry(string Name, string Value, string Comment)
+    {
+        internal (int Offset, int Line, int Column)? Position { get; init; }
+    }
 
     public static bool TryRead(string? xml, out IReadOnlyList<Entry> entries, out IReadOnlyList<string> skipped, out string? error)
     {
+        var success = TryRead(xml, out entries, out var ignored, out error, out _);
+        skipped = ignored.ConvertAll(item => item.Name);
+        return success;
+    }
+
+    internal readonly record struct SkippedEntry(string Name, (int Offset, int Line, int Column)? Position);
+
+    internal static bool TryRead(string? xml, out IReadOnlyList<Entry> entries, out List<SkippedEntry> skipped,
+        out string? error, out (int Offset, int Line, int Column)? position)
+    {
+        position = null;
         entries = Array.Empty<Entry>();
-        skipped = Array.Empty<string>();
+        skipped = new List<SkippedEntry>();
         error = null;
-        if (string.IsNullOrWhiteSpace(xml))
+        if (xml is null || string.IsNullOrWhiteSpace(xml))
         {
             error = "内容为空";
             return false;
@@ -23,11 +37,14 @@ public static class ResxReader
         XDocument document;
         try
         {
-            document = XDocument.Parse(xml, LoadOptions.PreserveWhitespace);
+            document = XDocument.Parse(xml, LoadOptions.PreserveWhitespace | LoadOptions.SetLineInfo);
         }
         catch (System.Xml.XmlException ex)
         {
             error = ex.Message;
+            var offset = 0;
+            var line = 1;
+            position = Locate(xml, ex.LineNumber, ex.LinePosition, ref offset, ref line);
             return false;
         }
 
@@ -38,7 +55,8 @@ public static class ResxReader
         }
 
         var found = new List<Entry>();
-        var ignored = new List<string>();
+        var lineStart = 0;
+        var currentLine = 1;
         foreach (var data in document.Descendants())
         {
             if (!string.Equals(data.Name.LocalName, "data", StringComparison.Ordinal))
@@ -52,20 +70,43 @@ public static class ResxReader
                 continue;
             }
 
+            var info = (System.Xml.IXmlLineInfo)data;
+            var point = Locate(xml, info.LineNumber, info.LinePosition, ref lineStart, ref currentLine);
             if (!IsStringData(data))
             {
-                ignored.Add(name.Trim());
+                skipped.Add(new SkippedEntry(name.Trim(), point));
                 continue;
             }
 
             var value = ChildValue(data, "value");
             var comment = ChildValue(data, "comment").Trim();
-            found.Add(new Entry(name.Trim(), value, comment));
+            found.Add(new Entry(name.Trim(), value, comment) { Position = point });
         }
 
         entries = found;
-        skipped = ignored;
         return true;
+    }
+
+    // XML coordinates are one-based. Walk the original UTF-16 text once, retaining both CRLF characters.
+    private static (int Offset, int Line, int Column)? Locate(string xml, int line, int column,
+        ref int lineStart, ref int currentLine)
+    {
+        if (line < currentLine || column < 1)
+            return null;
+
+        while (currentLine < line)
+        {
+            while (lineStart < xml.Length && xml[lineStart] != '\r' && xml[lineStart] != '\n')
+                lineStart++;
+            if (lineStart == xml.Length)
+                return null;
+            if (xml[lineStart] == '\r')
+                lineStart++;
+            if (lineStart < xml.Length && xml[lineStart] == '\n')
+                lineStart++;
+            currentLine++;
+        }
+        return (lineStart + column - 1, line - 1, column - 1);
     }
 
     private static bool IsStringData(XElement data)

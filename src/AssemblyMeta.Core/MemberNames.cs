@@ -63,6 +63,8 @@ public sealed class StringNameInput
 
     public string? LogicalPath { get; init; }
 
+    public (int Offset, int Line, int Column)? Position { get; init; }
+
     public string? Key { get; init; }
 
     public string? Value { get; init; }
@@ -262,7 +264,7 @@ public static class MemberNames
             }
             else if (!StringResourceNaming.TryCreate(item.LogicalPath ?? "", item.Key ?? "", value, comment, out var record))
             {
-                taskDiagnostics.Add(Warning("AM0010", "String resource skipped / 字符串资源已跳过", "Invalid key “" + (item.Key ?? "") + "” in resx “" + spec + "” was ignored. / 已忽略 resx“" + spec + "”中的无效键“" + (item.Key ?? "") + "”。") with { File = spec });
+                taskDiagnostics.Add(Warning("AM0010", "String resource skipped / 字符串资源已跳过", "Invalid key “" + (item.Key ?? "") + "” in resx “" + spec + "” was ignored. / 已忽略 resx“" + spec + "”中的无效键“" + (item.Key ?? "") + "”。") with { File = spec, Position = item.Position });
                 continue;
             }
             else
@@ -313,7 +315,7 @@ public static class MemberNames
         {
             var identifier = identifiers[i];
             var isLeaf = i == identifiers.Length - 1;
-            if (area == AreaKind.Strings && parent.Length > 0 && string.Equals(Bare(identifier), parent, StringComparison.Ordinal))
+            if (area != AreaKind.Resources && parent.Length > 0 && string.Equals(Bare(identifier), parent, StringComparison.Ordinal))
             {
                 var renamed = identifier + "_";
                 generatorDiagnostics.Add(Warning(

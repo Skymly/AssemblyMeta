@@ -334,6 +334,15 @@ public class ResourcesStringsTests
     }
 
     [Fact]
+    public void An_indirect_analyzer_with_no_package_import_does_not_emit_Strings()
+    {
+        var (diagnostics, source) = GeneratorTestHost.Run(new StringsGenerator(),
+            new[] { ("Other.resx", (string?)"<root/>") }, new Dictionary<string, string>());
+        Assert.Empty(diagnostics);
+        Assert.Null(source);
+    }
+
+    [Fact]
     public void Strings_without_resx_emits_empty_class()
     {
         var (diagnostics, source) = GeneratorTestHost.Run(
