@@ -115,11 +115,7 @@ public class ProjectSourceLinkTests
             start.ArgumentList.Add(arg);
         }
 
-        using var process = Process.Start(start) ?? throw new InvalidOperationException("无法启动 " + fileName + "。");
-        var stdout = process.StandardOutput.ReadToEndAsync();
-        var stderr = process.StandardError.ReadToEndAsync();
-        process.WaitForExit();
-        return (process.ExitCode, stdout.GetAwaiter().GetResult() + Environment.NewLine + stderr.GetAwaiter().GetResult());
+        return ChildProcess.Run(start, fileName + " " + args[0]);
     }
 
     private static string Project(string build)
