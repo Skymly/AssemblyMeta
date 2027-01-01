@@ -29,6 +29,10 @@ public sealed class EncodeAssemblyInfo : Microsoft.Build.Utilities.Task
 
     public string? FileVersion { get; set; }
 
+    public string? IncludeTrademark { get; set; }
+
+    public string? Trademark { get; set; }
+
     [Output]
     public string Payload { get; set; } = "";
 
@@ -55,6 +59,7 @@ public sealed class EncodeAssemblyInfo : Microsoft.Build.Utilities.Task
                 Version = Version ?? "",
                 InformationalVersion = InformationalVersion ?? "",
                 FileVersion = FileVersion ?? "",
+                Trademark = TaskSupport.IsTrue(IncludeTrademark) ? Trademark ?? "" : null,
             };
             Payload = PayloadCodec.EncodeAssemblyInfo(model);
             return !Log.HasLoggedErrors;

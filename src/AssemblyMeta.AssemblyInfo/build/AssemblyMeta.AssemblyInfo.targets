@@ -23,6 +23,8 @@
           DependsOnTargets="GetAssemblyAttributes;AssemblyMetaResolveNamespace"
           Condition="Exists('$(_AssemblyMetaAssemblyInfoTasksAssembly)')">
     <EncodeAssemblyInfo
+      IncludeTrademark="$(AssemblyMetaIncludeTrademark)"
+      Trademark="$(Trademark)"
       Namespace="$(AssemblyMetaNamespace)"
       Visibility="$(AssemblyMetaVisibility)"
       Configuration="$(Configuration)"

@@ -35,6 +35,10 @@ internal sealed class VisualBasicSourceEmitter
             WriteStringMember(builder, indent, model.Visibility, "Version", model.Version, "Maps AssemblyVersionAttribute. Uses AssemblyVersion, not the NuGet Version. / 对应 AssemblyVersionAttribute。取 AssemblyVersion，不是 NuGet Version。");
             WriteStringMember(builder, indent, model.Visibility, "InformationalVersion", model.InformationalVersion, "Maps AssemblyInformationalVersionAttribute. / 对应 AssemblyInformationalVersionAttribute。");
             WriteStringMember(builder, indent, model.Visibility, "FileVersion", model.FileVersion, "Maps AssemblyFileVersionAttribute. / 对应 AssemblyFileVersionAttribute。");
+            if (model.Trademark is not null)
+            {
+                WriteStringMember(builder, indent, model.Visibility, "Trademark", model.Trademark, "Maps AssemblyTrademarkAttribute. / 对应 AssemblyTrademarkAttribute。");
+            }
             indent--;
             WriteClassClose(builder, indent);
             indent--;

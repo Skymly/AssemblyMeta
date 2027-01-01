@@ -57,6 +57,9 @@ public sealed class AssemblyInfoModel
     public string InformationalVersion { get; init; } = "";
 
     public string FileVersion { get; init; } = "";
+
+    /// <summary>null 不生成成员；空字符串表示已启用但没有值。</summary>
+    public string? Trademark { get; init; }
 }
 
 /// <summary>Constants 生成模型。</summary>
