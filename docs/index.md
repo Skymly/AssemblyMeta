@@ -1,6 +1,8 @@
 # AssemblyMeta
 
-把项目和程序集元信息在编译期生成为强类型常量。C# 和 Visual Basic 由独立的生成器分别生成 `static partial class AssemblyMeta` 和 `Friend Partial Module AssemblyMeta`。未设置命名空间时放在项目的 `RootNamespace` 里；显式设成空白时在全局命名空间。
+**1.3.0** 支持通过 `AssemblyMetaIncludeTrademark=true` 生成 `AssemblyMeta.Info.Trademark`。默认九字段不变。参阅[迁移指南](migration.md)、[诊断索引](diagnostics.md)和[兼容矩阵](compatibility.md)。
+
+AssemblyMeta 在编译期生成强类型成员。默认入口是 C# 的 `internal static partial class AssemblyMeta` 或 VB 的 `Friend Partial Module AssemblyMeta`。未设置命名空间时放在项目的 `RootNamespace` 里；显式设成空白时在全局命名空间。
 
 | 包 | 生成结果 |
 |---|---|
@@ -14,7 +16,7 @@
 
 元包 `AssemblyMeta` 一次引用上面全部子包。安装和各块的写法见[使用说明](使用说明.md)，数据通道见[架构](架构.md)。
 
-## 使用已验证的本地包源运行 1.2.1 示例
+## 使用已验证的本地包源运行 1.3.0 示例
 
 在空目录里任选一种语言。把下面的项目文件保存为 `QuickStart.csproj` 或 `QuickStart.vbproj`，再放入对应的程序文件。每个项目单独使用一个目录。示例关闭 Git 查询，放在仓库外也能运行。
 
@@ -27,7 +29,7 @@
     <OptionStrict>On</OptionStrict>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="AssemblyMeta" Version="1.2.1" PrivateAssets="all" />
+    <PackageReference Include="AssemblyMeta" Version="1.3.0" PrivateAssets="all" />
     <Constant Include="Http.TimeoutSeconds" Type="int" Value="30" />
   </ItemGroup>
 </Project>

@@ -6,3 +6,9 @@
   href: 架构.md
 - name: 契约
   href: 契约.md
+- name: 兼容矩阵
+  href: compatibility.md
+- name: 从 ThisAssembly 迁移
+  href: migration.md
+- name: 诊断索引
+  href: diagnostics.md

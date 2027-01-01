@@ -1,5 +1,7 @@
 # AssemblyMeta
 
+**1.3.0** からは `AssemblyMetaIncludeTrademark=true` で `AssemblyMeta.Info.Trademark` を追加できます。既定の 9 フィールドは変わりません。[移行ガイド](docs/migration.md)・[診断一覧](docs/diagnostics.md)・[互換性](docs/compatibility.md)を参照してください。
+
 [English](README.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | **日本語**
 
 [![Verify](https://github.com/Skymly/AssemblyMeta/actions/workflows/verify.yml/badge.svg)](https://github.com/Skymly/AssemblyMeta/actions/workflows/verify.yml)
@@ -11,7 +13,7 @@
 
 空のディレクトリに `QuickStart.csproj` または `QuickStart.vbproj` と、対応する `Program.cs` または `Program.vb` を保存します。`dotnet run -c Release` で `1.0.0.0 00:00:30` が出力されます。最初の値はサンプルのアセンブリバージョンです。
 
-1.2.1 をローカルで試す場合は検証済みのソースを選択し、直接参照に `PrivateAssets="all"` を指定します。メタパッケージはこのプロジェクトで 7 個のジェネレーターを有効にし、参照元では再生成しません。
+1.3.0 をローカルで試す場合は検証済みのソースを選択し、直接参照に `PrivateAssets="all"` を指定します。メタパッケージはこのプロジェクトで 7 個のジェネレーターを有効にし、参照元では再生成しません。
 
 ```xml
 <Project Sdk="Microsoft.NET.Sdk">
@@ -22,7 +24,7 @@
     <OptionStrict>On</OptionStrict>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="AssemblyMeta" Version="1.2.1" PrivateAssets="all" />
+    <PackageReference Include="AssemblyMeta" Version="1.3.0" PrivateAssets="all" />
     <Constant Include="Http.TimeoutSeconds" Type="int" Value="30" />
   </ItemGroup>
 </Project>
@@ -52,7 +54,7 @@ End Module
 メタパッケージ（または後述の各サブパッケージ）をインストールします：
 
 ```bash
-dotnet add package AssemblyMeta --version 1.2.1
+dotnet add package AssemblyMeta --version 1.3.0
 ```
 
 ## 概要
@@ -82,7 +84,7 @@ dotnet add package AssemblyMeta --version 1.2.1
 | 診断 | TA001–TA003 | `AM0001`–`AM0013`（ジェネレーター経路と MSBuild 経路に分割） |
 | 公開方式 | 長期 `NUGET_API_KEY` | 指定プッシャー限定の OIDC Trusted Publishing |
 
-引き続き対象外：F#；Strings のローカライズおよび引数付きフォーマットメソッド；`AssemblyMeta.Info` は 9 フィールド固定（上流は全 `Assembly*` 属性を収集）；`Root`/`RootComment`、`Kind`、Vsix は非対応。ドキュメントサイトは中国語中心、診断メッセージは英中バイリンガルです。
+引き続き対象外：F#；Strings のローカライズおよび引数付きフォーマットメソッド；`Root`/`RootComment`、`Kind`、Vsix は非対応。ドキュメントサイトは中国語中心、診断メッセージは英中バイリンガルです。
 
 ## エントリーポイント
 
@@ -95,7 +97,7 @@ dotnet add package AssemblyMeta --version 1.2.1
 | パッケージ | 用途 |
 |---|---|
 | `AssemblyMeta` | 以下 7 つのサブパッケージを集約するメタパッケージ |
-| `AssemblyMeta.AssemblyInfo` | 9 種類のアセンブリ情報定数 |
+| `AssemblyMeta.AssemblyInfo` | 既定の 9 項目とオプションの `Info.Trademark` |
 | `AssemblyMeta.Constants` | `<Constant>` / `<FileConstant>` MSBuild アイテム → 厳密型定数 |
 | `AssemblyMeta.Project` | `<ProjectProperty>` オプトイン型プロジェクトプロパティ定数 |
 | `AssemblyMeta.Metadata` | `<AssemblyMetadata>` アイテム定数 |

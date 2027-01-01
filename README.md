@@ -1,5 +1,7 @@
 # AssemblyMeta
 
+**New in 1.3.0** — Set `AssemblyMetaIncludeTrademark=true` for `AssemblyMeta.Info.Trademark`; the default nine fields are unchanged. See [migration](docs/migration.md), [diagnostics](docs/diagnostics.md) and [tested compatibility](docs/compatibility.md).
+
 **English** | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md)
 
 [![Verify](https://github.com/Skymly/AssemblyMeta/actions/workflows/verify.yml/badge.svg)](https://github.com/Skymly/AssemblyMeta/actions/workflows/verify.yml)
@@ -11,7 +13,7 @@ A take on [ThisAssembly](https://clarius.org/ThisAssembly): Roslyn incremental s
 
 Save the following as `QuickStart.csproj` or `QuickStart.vbproj` in a new directory. Add the matching `Program.cs` or `Program.vb` and run `dotnet run -c Release`. Expect `1.0.0.0 00:00:30`. The first value is the sample assembly version.
 
-When testing 1.2.1 locally, select the verified package feed. Keep `PrivateAssets="all"` on every direct reference. The meta-package enables seven generators here. Downstream projects do not generate them again.
+When testing 1.3.0 locally, select the verified package feed. Keep `PrivateAssets="all"` on every direct reference. The meta-package enables seven generators here. Downstream projects do not generate them again.
 
 ```xml
 <Project Sdk="Microsoft.NET.Sdk">
@@ -22,7 +24,7 @@ When testing 1.2.1 locally, select the verified package feed. Keep `PrivateAsset
     <OptionStrict>On</OptionStrict>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="AssemblyMeta" Version="1.2.1" PrivateAssets="all" />
+    <PackageReference Include="AssemblyMeta" Version="1.3.0" PrivateAssets="all" />
     <Constant Include="Http.TimeoutSeconds" Type="int" Value="30" />
   </ItemGroup>
 </Project>
@@ -52,7 +54,7 @@ End Module
 Install the meta-package (or any individual sub-package listed below):
 
 ```bash
-dotnet add package AssemblyMeta --version 1.2.1
+dotnet add package AssemblyMeta --version 1.3.0
 ```
 
 ## Overview
@@ -82,7 +84,7 @@ Both sides are `IIncrementalGenerator`. AssemblyMeta emits C# and Visual Basic; 
 | Diagnostics | TA001–TA003 | `AM0001`–`AM0013`, split between generator and MSBuild paths |
 | Publishing | Long-lived `NUGET_API_KEY` | OIDC Trusted Publishing restricted to named pushers |
 
-Still out of scope: F#; Strings has no localization and no parameterized formatting methods; `AssemblyMeta.Info` is fixed at nine fields while upstream collects every `Assembly*` attribute; no `Root`/`RootComment`, `Kind`, or VSIX. The docs site stays Chinese; diagnostic messages are bilingual English/Chinese.
+Still out of scope: F#; Strings has no localization and no parameterized formatting methods; no `Root`/`RootComment`, `Kind`, or VSIX. The docs site stays Chinese; diagnostic messages are bilingual English/Chinese.
 
 ## Entry point
 
@@ -95,7 +97,7 @@ Still out of scope: F#; Strings has no localization and no parameterized formatt
 | Package | Purpose |
 |---|---|
 | `AssemblyMeta` | Meta-package aggregating the seven sub-packages below |
-| `AssemblyMeta.AssemblyInfo` | Nine assembly-info constants |
+| `AssemblyMeta.AssemblyInfo` | Nine by default, plus optional `Info.Trademark` |
 | `AssemblyMeta.Constants` | `<Constant>` / `<FileConstant>` MSBuild items → strongly-typed constants |
 | `AssemblyMeta.Project` | `<ProjectProperty>` opt-in project property constants |
 | `AssemblyMeta.Metadata` | `<AssemblyMetadata>` item constants |

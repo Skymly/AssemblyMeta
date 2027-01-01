@@ -1,4 +1,4 @@
-#:package AssemblyMeta.Project@1.2.1
+#:package AssemblyMeta.Project@1.3.0
 #:property PublishAot=false
 #:property BannerTitle=from-file
 #:property ProjectProperty=BannerTitle

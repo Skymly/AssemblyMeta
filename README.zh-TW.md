@@ -1,5 +1,7 @@
 # AssemblyMeta
 
+從 **1.3.0** 開始，設定 `AssemblyMetaIncludeTrademark=true` 可產生 `AssemblyMeta.Info.Trademark`，預設仍為九個欄位。參閱[移轉指南](docs/migration.md)、[診斷索引](docs/diagnostics.md)與[相容性矩陣](docs/compatibility.md)。
+
 [English](README.md) | [简体中文](README.zh-CN.md) | **繁體中文** | [日本語](README.ja.md)
 
 [![Verify](https://github.com/Skymly/AssemblyMeta/actions/workflows/verify.yml/badge.svg)](https://github.com/Skymly/AssemblyMeta/actions/workflows/verify.yml)
@@ -11,7 +13,7 @@
 
 在空目錄儲存 `QuickStart.csproj` 或 `QuickStart.vbproj` 和對應的 `Program.cs` 或 `Program.vb`。執行 `dotnet run -c Release`，預期輸出 `1.0.0.0 00:00:30`。第一項是範例組件版本。
 
-在本機驗證 1.2.1 時，請選擇已核驗的套件來源。請為直接參考保留 `PrivateAssets="all"`。中繼套件在目前專案啟用七個產生器，下游專案不會重複產生。
+在本機驗證 1.3.0 時，請選擇已核驗的套件來源。請為直接參考保留 `PrivateAssets="all"`。中繼套件在目前專案啟用七個產生器，下游專案不會重複產生。
 
 ```xml
 <Project Sdk="Microsoft.NET.Sdk">
@@ -22,7 +24,7 @@
     <OptionStrict>On</OptionStrict>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="AssemblyMeta" Version="1.2.1" PrivateAssets="all" />
+    <PackageReference Include="AssemblyMeta" Version="1.3.0" PrivateAssets="all" />
     <Constant Include="Http.TimeoutSeconds" Type="int" Value="30" />
   </ItemGroup>
 </Project>
@@ -52,7 +54,7 @@ End Module
 安裝中繼套件（或依需求單獨安裝下方子套件）：
 
 ```bash
-dotnet add package AssemblyMeta --version 1.2.1
+dotnet add package AssemblyMeta --version 1.3.0
 ```
 
 ## 概觀
@@ -82,7 +84,7 @@ dotnet add package AssemblyMeta --version 1.2.1
 | 診斷 | TA001–TA003 | `AM0001`–`AM0013`，拆分為產生器與 MSBuild 兩條路徑 |
 | 發布 | 長期 `NUGET_API_KEY` | OIDC Trusted Publishing，限定授權推送者 |
 
-仍不實作的項目：F#；Strings 無在地化與帶參數格式化方法；`AssemblyMeta.Info` 固定九個欄位，上游則收集所有 `Assembly*` 特性；無 `Root`/`RootComment`、`Kind`、Vsix、F#。文件網站以中文為主，診斷訊息為英中雙語。
+仍不實作的項目：F#；Strings 無在地化與帶參數格式化方法；無 `Root`/`RootComment`、`Kind`、Vsix、F#。文件網站以中文為主，診斷訊息為英中雙語。
 
 ## 產生進入點
 
@@ -95,7 +97,7 @@ dotnet add package AssemblyMeta --version 1.2.1
 | 套件 | 功能 |
 |---|---|
 | `AssemblyMeta` | 中繼套件，彙整下列七個子套件 |
-| `AssemblyMeta.AssemblyInfo` | 九個組件資訊常數 |
+| `AssemblyMeta.AssemblyInfo` | 預設九項，可選第十項 `Info.Trademark` |
 | `AssemblyMeta.Constants` | `<Constant>` / `<FileConstant>` MSBuild 項目 → 強型別常數 |
 | `AssemblyMeta.Project` | `<ProjectProperty>` 選擇加入的專案屬性常數 |
 | `AssemblyMeta.Metadata` | `<AssemblyMetadata>` 項目常數 |
