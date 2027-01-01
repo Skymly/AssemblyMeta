@@ -130,14 +130,16 @@ static string? RunStrings(IIncrementalGenerator generator)
         ["build_metadata.AdditionalFiles.Filename"] = "Strings",
         ["build_metadata.AdditionalFiles.Extension"] = ".resx",
     };
+    // A direct Strings package import exposes the namespace even when it is empty.
+    var globalOptions = new Dictionary<string, string> { ["build_property.AssemblyMeta_StringsNamespace"] = "" };
     GeneratorDriver driver = CSharpGeneratorDriver.Create(
         new[] { generator.AsSourceGenerator() },
         additionalTexts: texts,
         parseOptions: new CSharpParseOptions(LanguageVersion.CSharp12),
-        optionsProvider: new BenchOptionsProvider(new Dictionary<string, string>(), fileOptions));
+        optionsProvider: new BenchOptionsProvider(globalOptions, fileOptions));
     driver = driver.RunGenerators(BenchCompilation());
     var generated = driver.GetRunResult().Results[0].GeneratedSources;
-    return generated.Length == 0 ? null : generated[0].SourceText.ToString();
+    return generated.Single().SourceText.ToString();
 }
 
 file sealed class BenchAdditionalText : AdditionalText
