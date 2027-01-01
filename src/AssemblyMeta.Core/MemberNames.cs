@@ -211,7 +211,7 @@ public static class MemberNames
             var manifest = item.ManifestName ?? "";
             if (string.IsNullOrWhiteSpace(manifest))
             {
-                taskDiagnostics.Add(Warning("AM0009", "Embedded resource skipped / 嵌入资源已跳过", "Embedded resource “" + spec + "” has no manifest name and was skipped. / 嵌入资源“" + spec + "”没有清单名，已跳过。") with { File = spec });
+                taskDiagnostics.Add(Warning("AM0009", "Embedded resource skipped / 嵌入资源已跳过", "EmbeddedResource “" + spec + "” has no manifest name and was skipped. Set ManifestResourceName or LogicalName to the embedded name. / EmbeddedResource“" + spec + "”没有清单名，已跳过。请设置 ManifestResourceName 或 LogicalName 为实际嵌入名称。") with { File = spec });
                 continue;
             }
 
