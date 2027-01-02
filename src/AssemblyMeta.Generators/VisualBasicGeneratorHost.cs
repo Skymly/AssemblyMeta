@@ -58,9 +58,12 @@ internal static class VisualBasicGeneratorHost
             "AssemblyMeta",
             severity,
             isEnabledByDefault: true);
-        var location = string.IsNullOrEmpty(report.File)
-            ? Location.None
-            : Location.Create(report.File!, default, default);
+        var location = Location.None;
+        if (!string.IsNullOrEmpty(report.File) && report.Position is { } point)
+        {
+            var start = new LinePosition(point.Line, point.Column);
+            location = Location.Create(report.File!, new TextSpan(point.Offset, 0), new LinePositionSpan(start, start));
+        }
         return Diagnostic.Create(descriptor, location, report.Message);
     }
 }

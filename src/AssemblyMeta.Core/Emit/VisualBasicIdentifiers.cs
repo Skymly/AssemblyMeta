@@ -34,7 +34,24 @@ internal static class VisualBasicIdentifiers
         => identifier.Length > 0 && identifier[0] == '@' ? identifier.Substring(1) : identifier;
 
     public static bool IsKeyword(string identifier)
-        => Keywords.Contains(Bare(identifier));
+    {
+        // VB also recognizes full-width ASCII as keywords. Preserve the spelling in output.
+        var bare = Bare(identifier);
+        if (Keywords.Contains(bare))
+            return true;
+
+        char[]? narrow = null;
+        for (var i = 0; i < bare.Length; i++)
+        {
+            if (bare[i] is >= '\uff01' and <= '\uff5e')
+            {
+                narrow ??= bare.ToCharArray();
+                narrow[i] = (char)(bare[i] - 0xfee0);
+            }
+        }
+
+        return narrow is not null && Keywords.Contains(new string(narrow));
+    }
 
     public static string Escape(string identifier)
     {
@@ -60,7 +77,7 @@ internal static class VisualBasicIdentifiers
         for (var i = 0; i < parts.Length; i++)
         {
             var part = parts[i].Trim();
-            if (!IdentifierSanitizer.IsValidIdentifier(part) || part[0] == '@')
+            if (!IdentifierSanitizer.IsValidIdentifier(part) || part == "_" || part[0] == '@')
             {
                 return false;
             }
@@ -143,33 +160,18 @@ internal static class VisualBasicIdentifiers
     }
 
     /// <summary>
-    /// 多行值收成 vbLf 拼接，与 C# 11+ raw string 一样把 CR 折成 LF。
-    /// 引号写成 ""。无法放进 Const 的控制字符用 ChrW，并由调用方改成 Shared ReadOnly。
+    /// 多行值收成 ChrW(10) 拼接，与 C# 11+ raw string 一样把 CR 折成 LF。
+    /// ASCII 引号写成 ""。VB 也会将弯引号解析为定界符，改用可在常量中折叠的 ChrW。
     /// </summary>
-    public static string FormatString(string? value, out bool needsRuntime)
+    public static string FormatString(string? value)
     {
-        needsRuntime = false;
         var content = (value ?? "").Replace("\r\n", "\n").Replace("\r", "\n");
         var parts = new List<string>();
         var text = new StringBuilder();
         foreach (var ch in content)
         {
-            string? token = ch switch
-            {
-                '\n' => "vbLf",
-                '\t' => "vbTab",
-                '\0' => "vbNullChar",
-                '\b' => "vbBack",
-                '\f' => "vbFormFeed",
-                '\v' => "vbVerticalTab",
-                _ => null,
-            };
-            if (token is null && char.IsControl(ch))
-            {
-                token = "ChrW(" + ((int)ch).ToString(CultureInfo.InvariantCulture) + ")";
-                needsRuntime = true;
-            }
-
+            // ChrW folds in Const expressions even with the embedded VB runtime.
+            var token = IsQuoteOrSeparator(ch) || char.IsControl(ch) ? ChrW(ch) : null;
             if (token is null)
             {
                 text.Append(ch);
@@ -191,7 +193,7 @@ internal static class VisualBasicIdentifiers
         var value = (rawValue ?? "").Trim();
         if (IdentifierSanitizer.IsStringType(type))
         {
-            expression = FormatString(rawValue, out _);
+            expression = FormatString(rawValue);
             return true;
         }
 
@@ -217,8 +219,14 @@ internal static class VisualBasicIdentifiers
             return TryFormatChar(value, out expression);
         }
 
-        return TryFormatNumber(type, value, out expression);
+        return TryMapType(type, out var mappedType) && TryFormatNumber(mappedType, value, out expression);
     }
+
+    private static bool IsQuoteOrSeparator(char ch)
+        => ch is '\u201c' or '\u201d' or '\uff02' or '\u2028' or '\u2029';
+
+    private static string ChrW(char ch)
+        => "Global.Microsoft.VisualBasic.Strings.ChrW(" + ((int)ch).ToString(CultureInfo.InvariantCulture) + ")";
 
     private static void Flush(StringBuilder text, List<string> parts)
     {
@@ -247,14 +255,8 @@ internal static class VisualBasicIdentifiers
 
         expression = ch switch
         {
-            '\n' => "Microsoft.VisualBasic.ControlChars.Lf",
-            '\r' => "Microsoft.VisualBasic.ControlChars.Cr",
-            '\t' => "Microsoft.VisualBasic.ControlChars.Tab",
-            '\0' => "Microsoft.VisualBasic.ControlChars.NullChar",
-            '\b' => "Microsoft.VisualBasic.ControlChars.Back",
-            '\f' => "Microsoft.VisualBasic.ControlChars.FormFeed",
-            '\v' => "Microsoft.VisualBasic.ControlChars.VerticalTab",
             '"' => "\"\"\"\"c",
+            _ when IsQuoteOrSeparator(ch) || char.IsControl(ch) => ChrW(ch),
             _ => "\"" + ch + "\"c",
         };
         return true;
@@ -311,21 +313,69 @@ internal static class VisualBasicIdentifiers
             return false;
         }
 
-        var signLength = SignLength(body);
-        var isHex = HasHexPrefix(body, signLength);
-        var vbBody = isHex
-            ? body.Substring(0, signLength) + "&H" + body.Substring(signLength + 2).Replace("_", "")
-            : body.Replace("_", "");
-        var vbSuffix = VisualBasicSuffix(type);
-        if (isHex && vbSuffix is ("F" or "R" or "D"))
+        var offset = SignLength(body);
+        var invariant = CultureInfo.InvariantCulture;
+        var number = body.Replace("_", "");
+        if (HasHexPrefix(body, offset))
         {
-            // VB hexadecimal literals are integral; preserve the unsigned magnitude before widening.
-            vbSuffix = "UL";
+            // A signed VB &H literal can reinterpret its high bit. Check the magnitude
+            // first and use the same range checks for decimal and hexadecimal input.
+            if (!ulong.TryParse(number.Substring(offset + 2), NumberStyles.AllowHexSpecifier, invariant, out var magnitude))
+            {
+                return false;
+            }
+
+            number = number.Substring(0, offset) + magnitude.ToString(invariant);
         }
 
-        expression = vbBody + vbSuffix;
+        var vbSuffix = VisualBasicSuffix(type);
+        if (vbSuffix is "F" or "R" or "D")
+        {
+            var valid = vbSuffix switch
+            {
+                "F" => float.TryParse(number, NumberStyles.Float, invariant, out var f) && !float.IsInfinity(f),
+                "R" => double.TryParse(number, NumberStyles.Float, invariant, out var d) && !double.IsInfinity(d),
+                _ => decimal.TryParse(number, NumberStyles.Float, invariant, out _),
+            };
+            if (!valid)
+            {
+                return false;
+            }
+
+            expression = number + vbSuffix;
+            return true;
+        }
+
+        // Decimal represents every signed and unsigned 64-bit integer exactly.
+        if (!decimal.TryParse(number, NumberStyles.AllowLeadingSign, invariant, out var integer)
+            || !InRange(type, integer))
+        {
+            return false;
+        }
+
+        // VB parses the positive literal before applying unary minus.
+        expression = integer switch
+        {
+            long.MinValue => "Global.System.Int64.MinValue",
+            short.MinValue when vbSuffix == "S" => "Global.System.Int16.MinValue",
+            _ => integer.ToString(invariant) + vbSuffix,
+        };
         return true;
     }
+
+    private static bool InRange(string type, decimal value)
+        => type switch
+        {
+            "Byte" => value is >= byte.MinValue and <= byte.MaxValue,
+            "SByte" => value is >= sbyte.MinValue and <= sbyte.MaxValue,
+            "Short" => value is >= short.MinValue and <= short.MaxValue,
+            "UShort" => value is >= ushort.MinValue and <= ushort.MaxValue,
+            "Integer" => value is >= int.MinValue and <= int.MaxValue,
+            "UInteger" => value is >= uint.MinValue and <= uint.MaxValue,
+            "Long" => value is >= long.MinValue and <= long.MaxValue,
+            "ULong" => value is >= ulong.MinValue and <= ulong.MaxValue,
+            _ => false,
+        };
 
     private static int SignLength(string value)
         => value.Length > 0 && (value[0] == '+' || value[0] == '-') ? 1 : 0;
@@ -365,79 +415,67 @@ internal static class VisualBasicIdentifiers
     private static bool IsNumberBody(string body)
     {
         var index = SignLength(body);
-
-        if (index >= body.Length)
-        {
-            return false;
-        }
-
         if (HasHexPrefix(body, index))
         {
-            return HasDigits(body, index + 2, hex: true);
+            index += 2;
+            return ReadDigits(body, ref index, hex: true) && index == body.Length;
         }
 
-        var sawDigit = false;
-        var sawDot = false;
-        var sawExp = false;
-        for (var i = index; i < body.Length; i++)
+        var start = index;
+        var whole = ReadDigits(body, ref index);
+        if (!whole && index != start)
         {
-            var ch = body[i];
-            if (ch == '_')
-            {
-                continue;
-            }
-
-            if (ch == '.' && !sawDot && !sawExp)
-            {
-                sawDot = true;
-                continue;
-            }
-
-            if ((ch == 'e' || ch == 'E') && sawDigit && !sawExp)
-            {
-                sawExp = true;
-                if (i + 1 < body.Length && (body[i + 1] == '+' || body[i + 1] == '-'))
-                {
-                    i++;
-                }
-
-                continue;
-            }
-
-            if (ch >= '0' && ch <= '9')
-            {
-                sawDigit = true;
-                continue;
-            }
-
-            return false;
+            return false; // A trailing separator before the decimal point, e.g. 1_.5.
         }
 
-        return sawDigit;
-    }
-
-    private static bool HasDigits(string body, int start, bool hex)
-    {
-        var saw = false;
-        for (var i = start; i < body.Length; i++)
+        if (index < body.Length && body[index] == '.')
         {
-            var ch = body[i];
-            if (ch == '_')
-            {
-                continue;
-            }
-
-            var ok = (ch >= '0' && ch <= '9')
-                || (hex && ((ch >= 'a' && ch <= 'f') || (ch >= 'A' && ch <= 'F')));
-            if (!ok)
+            index++;
+            if (!ReadDigits(body, ref index))
             {
                 return false;
             }
-
-            saw = true;
+        }
+        else if (!whole)
+        {
+            return false;
         }
 
-        return saw;
+        if (index < body.Length && body[index] is 'e' or 'E')
+        {
+            index++;
+            if (index < body.Length && body[index] is '+' or '-')
+            {
+                index++;
+            }
+
+            if (!ReadDigits(body, ref index))
+            {
+                return false;
+            }
+        }
+
+        return index == body.Length;
+    }
+
+    private static bool ReadDigits(string body, ref int index, bool hex = false)
+    {
+        var start = index;
+        while (index < body.Length)
+        {
+            var ch = body[index];
+            if (ch is >= '0' and <= '9' || (hex && ch is (>= 'a' and <= 'f') or (>= 'A' and <= 'F'))
+                || (ch == '_' && (hex || index > start)))
+            {
+                index++;
+            }
+            else
+            {
+                break;
+            }
+        }
+
+        return index > start && body[index - 1] != '_';
     }
 
     private static bool SuffixMatches(string type, string suffix)
@@ -449,12 +487,12 @@ internal static class VisualBasicIdentifiers
 
         return suffix switch
         {
-            "u" => type is "uint" or "System.UInt32",
-            "l" => type is "long" or "System.Int64",
-            "ul" or "lu" => type is "ulong" or "System.UInt64",
-            "f" => type is "float" or "System.Single",
-            "d" => type is "double" or "System.Double",
-            "m" => type is "decimal" or "System.Decimal",
+            "u" => type is "UInteger",
+            "l" => type is "Long",
+            "ul" or "lu" => type is "ULong",
+            "f" => type is "Single",
+            "d" => type is "Double",
+            "m" => type is "Decimal",
             _ => false,
         };
     }
@@ -462,14 +500,14 @@ internal static class VisualBasicIdentifiers
     private static string VisualBasicSuffix(string type)
         => type switch
         {
-            "short" or "System.Int16" => "S",
-            "ushort" or "System.UInt16" => "US",
-            "uint" or "System.UInt32" => "UI",
-            "long" or "System.Int64" => "L",
-            "ulong" or "System.UInt64" => "UL",
-            "float" or "System.Single" => "F",
-            "double" or "System.Double" => "R",
-            "decimal" or "System.Decimal" => "D",
+            "Short" => "S",
+            "UShort" => "US",
+            "UInteger" => "UI",
+            "Long" => "L",
+            "ULong" => "UL",
+            "Single" => "F",
+            "Double" => "R",
+            "Decimal" => "D",
             _ => "",
         };
 }

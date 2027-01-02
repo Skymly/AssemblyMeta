@@ -9,8 +9,5 @@
     <CompilerVisibleItemMetadata Include="FileConstant" MetadataName="Value" />
     <CompilerVisibleItemMetadata Include="FileConstant" MetadataName="Link" />
     <CompilerVisibleItemMetadata Include="FileConstant" MetadataName="Comment" />
-
-    <PackageReference Update="AssemblyMeta.Constants" PrivateAssets="all" />
-    <PackageReference Update="AssemblyMeta" PrivateAssets="all" />
   </ItemGroup>
 </Project>

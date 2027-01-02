@@ -9,11 +9,42 @@
 
 A take on [ThisAssembly](https://clarius.org/ThisAssembly): Roslyn incremental source generators that emit MSBuild, assembly, Git, resource, and string metadata as strongly-typed C# and Visual Basic compile-time constants — MIT-licensed with zero runtime reflection boilerplate.
 
+Save the following as `QuickStart.csproj` or `QuickStart.vbproj` in a new directory. Add the matching `Program.cs` or `Program.vb` and run `dotnet run -c Release`. Expect `1.0.0.0 00:00:30`. The first value is the sample assembly version.
+
+When testing 1.2.1 locally, select the verified package feed. Keep `PrivateAssets="all"` on every direct reference. The meta-package enables seven generators here. Downstream projects do not generate them again.
+
+```xml
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
+    <OptionStrict>On</OptionStrict>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="AssemblyMeta" Version="1.2.1" PrivateAssets="all" />
+    <Constant Include="Http.TimeoutSeconds" Type="int" Value="30" />
+  </ItemGroup>
+</Project>
+```
+
 ```csharp
-// Instead of Assembly.GetExecutingAssembly().GetCustomAttribute<AssemblyVersionAttribute>()...
-// The class defaults to the RootNamespace. Top-level statements need a using for that namespace.
+using System;
+using QuickStart;
+
 var version = AssemblyMeta.Info.Version;
 var timeout = TimeSpan.FromSeconds(AssemblyMeta.Constants.Http.TimeoutSeconds);
+Console.WriteLine($"{version} {timeout}");
+```
+
+```vb
+Module Program
+    Sub Main()
+        Dim version As String = AssemblyMeta.Info.Version
+        Dim timeout As System.TimeSpan = System.TimeSpan.FromSeconds(AssemblyMeta.Constants.Http.TimeoutSeconds)
+        System.Console.WriteLine($"{version} {timeout}")
+    End Sub
+End Module
 ```
 
 ## Installation
@@ -21,7 +52,7 @@ var timeout = TimeSpan.FromSeconds(AssemblyMeta.Constants.Http.TimeoutSeconds);
 Install the meta-package (or any individual sub-package listed below):
 
 ```bash
-dotnet add package AssemblyMeta
+dotnet add package AssemblyMeta --version 1.2.1
 ```
 
 ## Overview
@@ -40,8 +71,8 @@ Both sides are `IIncrementalGenerator`. AssemblyMeta emits C# and Visual Basic; 
 | Aspect | ThisAssembly | AssemblyMeta |
 |---|---|---|
 | License | Source MIT; since 2.1 the NuGet package carries the OSMF EULA: acceptance required at install, maintenance fee for revenue users; no technical enforcement, self-built copies unconstrained | SPDX `MIT`; no license acceptance, no fee |
-| Incremental input | AdditionalTexts merged with AnalyzerConfigOptions, then ParseOptions | One payload string plus the language version; all seven generators have caching tests |
-| Newlines | Generated source and multi-line constant values follow the build OS (CRLF on Windows, LF on Linux) | Always `\n`; identical output across OSes |
+| Incremental input | AdditionalTexts merged with AnalyzerConfigOptions, then ParseOptions | Six payloads and neutral resx files via `AdditionalFiles` |
+| Newlines | Generated source and multi-line constant values follow the build OS (CRLF on Windows, LF on Linux) | C# 11+ multiline literals and VB normalize CRLF and CR to LF. Earlier C# escaped strings preserve CR. |
 | Strings | Values resolved at runtime; satellite cultures supported; `{0}` and named placeholders produce parameterized methods | Compile-time constants; placeholders stay literal; satellite resx files do not participate |
 | Member shape | `internal` is always `const`; `public` is a `=>` property | Non-const types become `static readonly`; under `public` everything is a field and cannot be used in attributes |
 | Namespace | Both unset and blank mean global | Unset uses `RootNamespace`; only explicit blank means global |
@@ -51,7 +82,7 @@ Both sides are `IIncrementalGenerator`. AssemblyMeta emits C# and Visual Basic; 
 | Diagnostics | TA001–TA003 | `AM0001`–`AM0013`, split between generator and MSBuild paths |
 | Publishing | Long-lived `NUGET_API_KEY` | OIDC Trusted Publishing restricted to named pushers |
 
-Still out of scope: F#; Strings has no localization and no parameterized formatting methods; `AssemblyMeta.Info` is fixed at nine fields while upstream collects every `Assembly*` attribute; no `Root`/`RootComment`, `Kind`, Vsix, or F#. The docs site stays Chinese; diagnostic messages are bilingual English/Chinese.
+Still out of scope: F#; Strings has no localization and no parameterized formatting methods; `AssemblyMeta.Info` is fixed at nine fields while upstream collects every `Assembly*` attribute; no `Root`/`RootComment`, `Kind`, or VSIX. The docs site stays Chinese; diagnostic messages are bilingual English/Chinese.
 
 ## Entry point
 
@@ -74,31 +105,13 @@ Still out of scope: F#; Strings has no localization and no parameterized formatt
 
 ## Architecture
 
-Each sub-package is two projects:
+Each package has a packaging project (`AssemblyMeta.X.csproj`) and two independent generators (`AssemblyMeta.X.Generator.csproj` for C# and `AssemblyMeta.X.VisualBasic.Generator.csproj` for VB). The compilers load the matching analyzer and `AssemblyMeta.Core` from the `roslyn4.11/cs` or `roslyn4.11/vb` directory. The compiler API floor is 4.11.0.
 
-- `AssemblyMeta.X.csproj` — packaging: packs the analyzer dll plus props/targets under `buildTransitive`
-- `AssemblyMeta.X.Generator.csproj` — netstandard2.0 analyzer referencing `Microsoft.CodeAnalysis.CSharp`
-
-Data flow:
-
-```
-MSBuild props/targets
-  → CompilerVisibleProperty / CompilerVisibleItemMetadata
-  → AnalyzerConfigOptions (build_property.* / build_metadata.*)
-  → IncrementalGenerator reads
-  → emit C# source (AssemblyMeta partial class)
-```
-
-Key points:
-
-- `buildTransitive` hands props and targets to the project with the `PackageReference`. The analyzer stops at that layer and does not flow to projects referencing it
-- C# payload generators take one payload string plus the C# language version. VB generators read the same payload and do not read the C# language version
-- C# and Visual Basic each have their own generator. There is no language-dispatch registry. `SourceEmission.Emit` still serves C# only. VB assemblies live in `analyzers/dotnet/roslyn4.11/vb`
+Six areas receive separate Base64 payloads. The C# generators also read the language version. Strings reads neutral resx files using `AdditionalFiles`. `AM0012` warns about invalid visibility in Strings. `AM0013` rejects unsupported VB types and literals. VB extends `Friend Partial Module AssemblyMeta`. Public constants become `Shared ReadOnly` fields.
 
 ## Testing
 
-- Unit: Roslyn compilation assertions (`Microsoft.CodeAnalysis.CSharp` drives the generator and checks the emitted syntax trees)
-- e2e: `samples/` projects run real `dotnet build` and assert constants in the compiled output
+`./eng/verify.ps1` compiles C# and VB, checks eight local packages and runs the samples and this example. The verified feed and SHA-256 manifest are under `artifacts/verify-<id>/`.
 
 ## Release & References
 

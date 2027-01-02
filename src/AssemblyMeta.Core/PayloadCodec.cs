@@ -18,6 +18,8 @@ public static class PayloadCodec
     private static readonly byte[] GitMagic = { (byte)'A', (byte)'M', (byte)'G', (byte)'T' };
     private static readonly byte[] ResourcesMagic = { (byte)'A', (byte)'M', (byte)'R', (byte)'S' };
     private const int Version = 1;
+    private const int MaxFields = 100_000;
+    private const int MaxFieldBytes = 16_000_000;
 
     public static string EncodeAssemblyInfo(AssemblyInfoModel model)
     {
@@ -370,6 +372,12 @@ public static class PayloadCodec
 
     private static string Encode(byte[] magic, IReadOnlyList<string> fields, int version)
     {
+        if (fields.Count > MaxFields)
+        {
+            throw new PayloadLimitException(
+                $"Payload contains {fields.Count} fields (limit {MaxFields}). Reduce the number of items. / 载荷有 {fields.Count} 个字段，上限 {MaxFields}。请减少输入项数。");
+        }
+
         using var stream = new MemoryStream();
         using (var writer = new BinaryWriter(stream, Encoding.UTF8, leaveOpen: true))
         {
@@ -378,6 +386,13 @@ public static class PayloadCodec
             writer.Write(fields.Count);
             foreach (var field in fields)
             {
+                var length = Encoding.UTF8.GetByteCount(field ?? "");
+                if (length > MaxFieldBytes)
+                {
+                    throw new PayloadLimitException(
+                        $"Field contains {length} UTF-8 bytes (limit {MaxFieldBytes}). Shorten the value. / 字段有 {length} 个 UTF-8 字节，上限 {MaxFieldBytes}。请缩短字段值。");
+                }
+
                 var bytes = Encoding.UTF8.GetBytes(field ?? "");
                 writer.Write(bytes.Length);
                 writer.Write(bytes);
@@ -434,7 +449,7 @@ public static class PayloadCodec
             }
 
             var count = reader.ReadInt32();
-            if (count < 0 || count > 100_000)
+            if (count < 0 || count > MaxFields)
             {
                 return false;
             }
@@ -442,7 +457,7 @@ public static class PayloadCodec
             for (var i = 0; i < count; i++)
             {
                 var length = reader.ReadInt32();
-                if (length < 0 || length > 16_000_000)
+                if (length < 0 || length > MaxFieldBytes)
                 {
                     return false;
                 }
@@ -534,4 +549,10 @@ public static class MemberVisibilityParser
         recognized = false;
         return true;
     }
+}
+
+/// <summary>The input exceeds the limits of the generator payload format.</summary>
+public sealed class PayloadLimitException : InvalidOperationException
+{
+    internal PayloadLimitException(string message) : base(message) { }
 }

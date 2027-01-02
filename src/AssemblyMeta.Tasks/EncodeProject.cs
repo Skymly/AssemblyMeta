@@ -37,6 +37,11 @@ public sealed class EncodeProject : Microsoft.Build.Utilities.Task
             Payload = PayloadCodec.EncodeProject(Namespace, visibility, records);
             return !Log.HasLoggedErrors;
         }
+        catch (PayloadLimitException ex)
+        {
+            Log.LogError(null, "AM0014", null, null, 0, 0, 0, 0, "{0}", ex.Message);
+            return false;
+        }
         catch (Exception ex)
         {
             Log.LogErrorFromException(ex, showStackTrace: true);

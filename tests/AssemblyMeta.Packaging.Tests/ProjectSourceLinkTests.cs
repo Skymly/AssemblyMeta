@@ -13,19 +13,19 @@ public class ProjectSourceLinkTests
         Directory.CreateDirectory(dir);
         try
         {
-            var buildTransitive = Path.Combine(dir, "pkg", "buildTransitive");
+            var build = Path.Combine(dir, "pkg", "build");
             var tasks = Path.Combine(dir, "pkg", "tasks", "netstandard2.0");
-            Directory.CreateDirectory(buildTransitive);
+            Directory.CreateDirectory(build);
             Directory.CreateDirectory(tasks);
             foreach (var dir_with_files in new[]
             {
-                Path.Combine(root, "src", "AssemblyMeta.Project", "buildTransitive"),
+                Path.Combine(root, "src", "AssemblyMeta.Project", "build"),
                 Path.Combine(root, "src", "build"),
             })
             {
                 foreach (var file in Directory.GetFiles(dir_with_files))
                 {
-                    File.Copy(file, Path.Combine(buildTransitive, Path.GetFileName(file)));
+                    File.Copy(file, Path.Combine(build, Path.GetFileName(file)));
                 }
             }
 
@@ -42,7 +42,7 @@ public class ProjectSourceLinkTests
             var head = Git(projectDir, "rev-parse", "HEAD");
 
             var project = Path.Combine(projectDir, "App.csproj");
-            File.WriteAllText(project, Project(buildTransitive));
+            File.WriteAllText(project, Project(build));
             var result = Run(
                 "dotnet",
                 projectDir,
@@ -122,10 +122,10 @@ public class ProjectSourceLinkTests
         return (process.ExitCode, stdout.GetAwaiter().GetResult() + Environment.NewLine + stderr.GetAwaiter().GetResult());
     }
 
-    private static string Project(string buildTransitive)
+    private static string Project(string build)
     {
-        var props = Path.Combine(buildTransitive, "AssemblyMeta.Project.props");
-        var targets = Path.Combine(buildTransitive, "AssemblyMeta.Project.targets");
+        var props = Path.Combine(build, "AssemblyMeta.Project.props");
+        var targets = Path.Combine(build, "AssemblyMeta.Project.targets");
         return "<Project>\n"
             + "  <Import Project=\"Sdk.props\" Sdk=\"Microsoft.NET.Sdk\" />\n"
             + "  <Import Project=\"" + Xml(props) + "\" />\n"

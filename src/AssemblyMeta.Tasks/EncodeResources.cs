@@ -39,10 +39,26 @@ public sealed class EncodeResources : Microsoft.Build.Utilities.Task
                     continue;
                 }
 
-                var manifest = item.GetMetadata("ManifestResourceName");
+                var manifest = item.GetMetadata("LogicalName");
                 if (string.IsNullOrWhiteSpace(manifest))
                 {
-                    manifest = item.GetMetadata("LogicalName");
+                    manifest = item.GetMetadata("ManifestResourceName");
+                    if (!string.IsNullOrWhiteSpace(manifest))
+                    {
+                        var kind = item.GetMetadata("Type");
+                        if (string.Equals(kind, "Non-Resx", StringComparison.OrdinalIgnoreCase))
+                        {
+                            // A preset ManifestResourceName skips the SDK's LogicalName assignment.
+                            // Without a logical name the compiler embeds the physical file name.
+                            manifest = file.FileName + file.Extension;
+                        }
+                        else if (string.Equals(kind, "Resx", StringComparison.OrdinalIgnoreCase)
+                            || string.Equals(file.Extension, ".resx", StringComparison.OrdinalIgnoreCase))
+                        {
+                            // GenerateResource always appends the suffix, even to a base ending in .resources.
+                            manifest += ".resources";
+                        }
+                    }
                 }
 
                 inputs.Add(new ResourceNameInput
@@ -75,6 +91,11 @@ public sealed class EncodeResources : Microsoft.Build.Utilities.Task
 
             Payload = PayloadCodec.EncodeResources(Namespace, visibility, records, named.GeneratorDiagnostics);
             return !Log.HasLoggedErrors;
+        }
+        catch (PayloadLimitException ex)
+        {
+            Log.LogError(null, "AM0014", null, null, 0, 0, 0, 0, "{0}", ex.Message);
+            return false;
         }
         catch (Exception ex)
         {

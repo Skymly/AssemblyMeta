@@ -1,0 +1,41 @@
+<Project>
+  <Import Project="$(MSBuildThisFileDirectory)AssemblyMeta.Namespace.targets" Condition="'$(_AssemblyMetaNamespaceTargetsImported)' != 'true'" />
+  <ItemGroup>
+    <PackageReference Update="AssemblyMeta.Strings" PrivateAssets="all" />
+    <PackageReference Update="AssemblyMeta" PrivateAssets="all" />
+  </ItemGroup>
+
+  <!--
+    resx 作为 AdditionalFiles 交给生成器直读：刷新时机取决于宿主何时提供更新的文本和选项。
+    卫星判定需要 PrepareResourceNames 里 AssignCulture 打上的 WithCulture，所以加项和拷元数据都在这个构建期目标里。
+    卫星过滤与 AssemblyMetaStrings 排除由生成器按 build_metadata.AdditionalFiles.* 逐项判定。
+  -->
+  <Target Name="AssemblyMetaPrepareStrings"
+          BeforeTargets="GenerateMSBuildEditorConfigFileCore"
+          DependsOnTargets="PrepareResourceNames;AssemblyMetaResolveNamespace"
+          Condition="'$(IsCrossTargetingBuild)' != 'true'">
+    <!-- Encode values before EditorConfig interprets # and ; as comments. -->
+    <PropertyGroup>
+      <AssemblyMeta_StringsNamespace>$([MSBuild]::ConvertToBase64('$(AssemblyMetaNamespace)'))</AssemblyMeta_StringsNamespace>
+      <AssemblyMeta_StringsVisibility>$([MSBuild]::ConvertToBase64('$(AssemblyMetaVisibility)'))</AssemblyMeta_StringsVisibility>
+    </PropertyGroup>
+    <ItemGroup>
+      <AdditionalFiles Include="@(EmbeddedResource)"
+                       Condition="'%(EmbeddedResource.Extension)' == '.resx' or $([System.String]::Copy('%(EmbeddedResource.Identity)').ToLowerInvariant().EndsWith('.resx'))"
+                       Link="%(EmbeddedResource.Link)"
+                       WithCulture="%(EmbeddedResource.WithCulture)"
+                       Culture="%(EmbeddedResource.Culture)"
+                       AssemblyMetaStrings="%(EmbeddedResource.AssemblyMetaStrings)" />
+      <AdditionalFiles Condition="'%(AdditionalFiles.Extension)' == '.resx'">
+        <AssemblyMeta_Link>$([MSBuild]::ConvertToBase64('%(AdditionalFiles.Link)'))</AssemblyMeta_Link>
+        <AssemblyMeta_RelativeDir>$([MSBuild]::ConvertToBase64('%(AdditionalFiles.RelativeDir)'))</AssemblyMeta_RelativeDir>
+        <AssemblyMeta_Filename>$([MSBuild]::ConvertToBase64('%(AdditionalFiles.Filename)'))</AssemblyMeta_Filename>
+        <AssemblyMeta_Extension>$([MSBuild]::ConvertToBase64('%(AdditionalFiles.Extension)'))</AssemblyMeta_Extension>
+        <AssemblyMeta_WithCulture>$([MSBuild]::ConvertToBase64('%(AdditionalFiles.WithCulture)'))</AssemblyMeta_WithCulture>
+        <AssemblyMeta_Culture>$([MSBuild]::ConvertToBase64('%(AdditionalFiles.Culture)'))</AssemblyMeta_Culture>
+        <AssemblyMeta_AssemblyMetaStrings>$([MSBuild]::ConvertToBase64('%(AdditionalFiles.AssemblyMetaStrings)'))</AssemblyMeta_AssemblyMetaStrings>
+      </AdditionalFiles>
+    </ItemGroup>
+    <Message Importance="Low" Text="AssemblyMeta passed resx files to the generator as additional files. / AssemblyMeta 已把 resx 作为 AdditionalFiles 交给生成器。" />
+  </Target>
+</Project>

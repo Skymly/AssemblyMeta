@@ -1,5 +1,14 @@
 # 变更记录
 
+## 1.2.1
+
+- 固定无冲突成员的输出顺序。改进同名常量、VB 标识符、resx 键位置和超大载荷的诊断。排除的 resx 不再读取正文。
+- 修复中性 resx、自定义清单名和资源名遮蔽，保留 Strings 路径和属性中的井号。
+- 按直接引用筛选生成器。兼容 C# 7.3 和精简 VB 运行库，控制字符可用于内部字符串常量。
+- VB 保留中文双引号并限定控制字符常量的名称，避免同名成员改写字符串。C# 转义普通字符串中的 U+2028 和 U+2029。
+- VB 数值检查覆盖指数、范围、后缀和十六进制。非法输入报告 `AM0013` 并跳过该项。Resources 支持 `Option Strict On` 与两种 `Option Infer` 设置。
+- 验证只消费通过布局测试的本地八包，核对还原来源与 SHA-256，编译运行文档片段。布局测试的打包子进程关闭 MSBuild 节点复用。
+
 ## 1.2.0
 
 - Visual Basic 项目引用现有七个子包后，能编译并读到与 C# 相同的七块值。VB 生成器标了 `LanguageNames.VisualBasic`，程序集放在 `analyzers/dotnet/roslyn4.11/vb`，旁边有 `AssemblyMeta.Core.dll`。`analyzers/dotnet/roslyn4.11/cs` 仍只有 C# 生成器。C# 生成源码不变。`SourceEmission.Emit` 仍只服务 C#。

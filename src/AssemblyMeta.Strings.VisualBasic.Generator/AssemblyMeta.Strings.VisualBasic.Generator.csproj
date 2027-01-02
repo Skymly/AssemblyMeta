@@ -7,6 +7,7 @@
     <NoWarn>$(NoWarn);RS2008</NoWarn>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="..\AssemblyMeta.Generators\StringsOptions.cs" Link="StringsOptions.cs" />
     <Compile Include="..\AssemblyMeta.Generators\VisualBasicGeneratorHost.cs" Link="VisualBasicGeneratorHost.cs" />
     <PackageReference Include="Microsoft.CodeAnalysis.VisualBasic" Version="4.11.0" PrivateAssets="all" />
     <ProjectReference Include="..\AssemblyMeta.Core\AssemblyMeta.Core.csproj" />

@@ -20,7 +20,7 @@ public class NamespaceResolutionTests
             "AssemblyMeta.Strings",
         })
         {
-            var dir = Path.Combine(root, "src", name, "buildTransitive");
+            var dir = Path.Combine(root, "src", name, "build");
             var props = File.ReadAllText(Path.Combine(dir, name + ".props"));
             var targets = File.ReadAllText(Path.Combine(dir, name + ".targets"));
             Assert.Contains("AssemblyMeta.Namespace.props", props, StringComparison.Ordinal);

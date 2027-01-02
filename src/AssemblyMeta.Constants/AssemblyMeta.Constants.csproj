@@ -6,7 +6,7 @@
     <AssemblyMetaVisualBasicGeneratorProject>$(MSBuildThisFileDirectory)..\AssemblyMeta.Constants.VisualBasic.Generator\AssemblyMeta.Constants.VisualBasic.Generator.csproj</AssemblyMetaVisualBasicGeneratorProject>
     <AssemblyMetaVisualBasicGeneratorProjectDir>$(MSBuildThisFileDirectory)..\AssemblyMeta.Constants.VisualBasic.Generator\</AssemblyMetaVisualBasicGeneratorProjectDir>
     <AssemblyMetaVisualBasicGeneratorAssembly>AssemblyMeta.Constants.VisualBasic.Generator.dll</AssemblyMetaVisualBasicGeneratorAssembly>
-    <AssemblyMetaBuildTransitiveDir>$(MSBuildThisFileDirectory)</AssemblyMetaBuildTransitiveDir>
+    <AssemblyMetaBuildDir>$(MSBuildThisFileDirectory)</AssemblyMetaBuildDir>
     <AssemblyMetaPackageReadme>$(MSBuildThisFileDirectory)README.md</AssemblyMetaPackageReadme>
     <PackageId>AssemblyMeta.Constants</PackageId>
     <Description>Generates Constant and FileConstant MSBuild items as strongly-typed AssemblyMeta.Constants. / 把 Constant 与 FileConstant MSBuild 项生成为 AssemblyMeta.Constants 强类型常量。</Description>

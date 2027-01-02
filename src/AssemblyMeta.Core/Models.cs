@@ -22,6 +22,9 @@ public enum DiagnosticSeverityKind
 public readonly record struct DiagnosticReport(string Id, string Title, string Message, DiagnosticSeverityKind Severity)
 {
     public string? File { get; init; }
+
+    /// <summary>源文本中的零基 UTF-16 坐标，仅用于有位置的文件诊断，不写入载荷。</summary>
+    public (int Offset, int Line, int Column)? Position { get; init; }
 }
 
 /// <summary>一条尚未消毒的常量。Name 使用点号表示嵌套。</summary>

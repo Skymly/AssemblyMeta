@@ -9,11 +9,42 @@
 
 对标 [ThisAssembly](https://clarius.org/ThisAssembly)：基于 Roslyn 增量源生成器，将 MSBuild、程序集、Git、资源与字符串元信息在编译期生成为强类型 C# 和 Visual Basic 常量——MIT 许可，无运行时反射样板代码。
 
+在空目录保存 `QuickStart.csproj` 或 `QuickStart.vbproj` 和对应的 `Program.cs` 或 `Program.vb`。运行 `dotnet run -c Release`，预期输出 `1.0.0.0 00:00:30`。第一项为示例程序集版本。
+
+在本地验证 1.2.1 时，请选择已核验的包源。请为直接引用保留 `PrivateAssets="all"`。元包在当前项目启用七个生成器，下游项目不会重复生成。
+
+```xml
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
+    <OptionStrict>On</OptionStrict>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="AssemblyMeta" Version="1.2.1" PrivateAssets="all" />
+    <Constant Include="Http.TimeoutSeconds" Type="int" Value="30" />
+  </ItemGroup>
+</Project>
+```
+
 ```csharp
-// 代替 Assembly.GetExecutingAssembly().GetCustomAttribute<AssemblyVersionAttribute>()...
-// 类默认在 RootNamespace。顶层语句先 using 那个命名空间。
+using System;
+using QuickStart;
+
 var version = AssemblyMeta.Info.Version;
 var timeout = TimeSpan.FromSeconds(AssemblyMeta.Constants.Http.TimeoutSeconds);
+Console.WriteLine($"{version} {timeout}");
+```
+
+```vb
+Module Program
+    Sub Main()
+        Dim version As String = AssemblyMeta.Info.Version
+        Dim timeout As System.TimeSpan = System.TimeSpan.FromSeconds(AssemblyMeta.Constants.Http.TimeoutSeconds)
+        System.Console.WriteLine($"{version} {timeout}")
+    End Sub
+End Module
 ```
 
 ## 安装
@@ -21,12 +52,12 @@ var timeout = TimeSpan.FromSeconds(AssemblyMeta.Constants.Http.TimeoutSeconds);
 安装元包（或按需安装下方任一子包）：
 
 ```bash
-dotnet add package AssemblyMeta
+dotnet add package AssemblyMeta --version 1.2.1
 ```
 
 ## 概览
 
-`AssemblyMeta` 元包聚合七个 `IIncrementalGenerator` 子包（`AssemblyInfo`、`Constants`、`Project`、`Metadata`、`Git`、`Resources`、`Strings`），同时支持 C# 与 Visual Basic。无文件锚点的数据经 Base64 载荷进入 `build_property.*`；`Strings` 的 `.resx` 文件走 `AdditionalFiles`，IDE 保存即刷新。
+`AssemblyMeta` 元包聚合七个 `IIncrementalGenerator` 子包（`AssemblyInfo`、`Constants`、`Project`、`Metadata`、`Git`、`Resources`、`Strings`），同时支持 C# 与 Visual Basic。无文件锚点的数据经 Base64 载荷进入 `build_property.*`；`Strings` 的 `.resx` 文件走 `AdditionalFiles`，刷新时机取决于 IDE 何时提供新文本和项目选项。
 
 - 架构说明：[docs/架构.md](docs/架构.md)
 - 使用说明：[docs/使用说明.md](docs/使用说明.md)
@@ -41,7 +72,7 @@ dotnet add package AssemblyMeta
 |---|---|---|
 | 许可 | 源码 MIT；2.1 起 NuGet 包附 OSMF EULA：安装时须接受，营收用户付维护费；没有技术强制，自行编译不受约束 | SPDX `MIT`；不用接受许可，不收费 |
 | 增量输入 | AdditionalTexts 合并 AnalyzerConfigOptions，再合并 ParseOptions | 载荷生成器只有一条载荷字符串和语言版本；Strings 是 resx 附加文件加标量；七个生成器都有缓存测试 |
-| 换行 | 生成源码与多行常量值随构建 OS（Windows 上 CRLF，Linux 上 LF） | 固定 `\n`，不同 OS 构建结果一致 |
+| 换行 | 生成源码与多行常量值随构建 OS（Windows 上 CRLF，Linux 上 LF） | C# 11+ 多行字符串和 VB 将 CRLF、CR 折成 LF。较早的 C# 转义字符串保留 CR。 |
 | Strings | 运行时按资源取值；支持卫星文化，`{0}` 与具名占位符生成带参方法 | 编译期常量；占位符留在字面量里；卫星 resx 不参与 |
 | 成员形态 | `internal` 一律 `const`；`public` 是 `=>` 属性 | 非常量类型自动 `static readonly`；`public` 时统一是字段，不能写进特性参数 |
 | 命名空间 | 未设置和空白都是全局 | 未设置用 `RootNamespace`；显式空白才是全局 |
@@ -74,31 +105,13 @@ dotnet add package AssemblyMeta
 
 ## 技术架构
 
-每个子包两个项目：
+每个子包有打包项目 `AssemblyMeta.X.csproj`、C# 生成器 `AssemblyMeta.X.Generator.csproj` 和独立的 VB 生成器 `AssemblyMeta.X.VisualBasic.Generator.csproj`。编译器从 `roslyn4.11/cs` 或 `roslyn4.11/vb` 加载对应的分析器和 `AssemblyMeta.Core`。编译器 API 下限为 4.11.0。
 
-- `AssemblyMeta.X.csproj` — packaging：打 analyzer dll + `buildTransitive` 下的 props/targets
-- `AssemblyMeta.X.Generator.csproj` — netstandard2.0 analyzer，引用 `Microsoft.CodeAnalysis.CSharp`
-
-数据链路：
-
-```
-MSBuild props/targets
-  → CompilerVisibleProperty / CompilerVisibleItemMetadata
-  → AnalyzerConfigOptions（build_property.* / build_metadata.*）
-  → IncrementalGenerator 读取
-  → emit C# 源码（AssemblyMeta partial class）
-```
-
-要点：
-
-- `buildTransitive` 把 props 和 targets 交给写下 `PackageReference` 的项目。分析器停在这一层，不出现在再引用该项目的下一个项目里
-- 六个载荷生成器的增量输入只有一条载荷字符串和 C# 语言版本；Strings 的输入是 resx `AdditionalFiles` 加两个标量属性
-- C# 与 Visual Basic 各有一套生成器，不按语言分派。`SourceEmission.Emit` 仍只服务 C#。VB 程序集在 `analyzers/dotnet/roslyn4.11/vb`
+六个区域各使用一条 Base64 载荷，C# 还读取语言版本。Strings 经 `AdditionalFiles` 读取中性 resx。`AM0012` 提示 Strings 可见性无效，`AM0013` 表示 VB 无法接受该类型或字面量。VB 扩展使用 `Friend Partial Module AssemblyMeta`，公开常量改为 `Shared ReadOnly` 字段。
 
 ## 测试策略
 
-- 单测：Roslyn 编译断言（`Microsoft.CodeAnalysis.CSharp` 驱动 generator，校验生成语法树）
-- e2e：`samples/` 样例项目走真实 `dotnet build`，断言编译产物中的常量值
+`./eng/verify.ps1` 编译 C# 和 VB，检查本地八包并运行样例及本文示例。通过验证的包源和 SHA-256 清单位于 `artifacts/verify-<id>/`。
 
 ## 发布与参考
 

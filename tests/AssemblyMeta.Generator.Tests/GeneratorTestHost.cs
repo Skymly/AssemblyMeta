@@ -115,7 +115,7 @@ internal static class GeneratorTestHost
             additionalTexts: additionalTexts,
             parseOptions: new CSharpParseOptions(languageVersion),
             optionsProvider: new TestAnalyzerConfigOptionsProvider(
-                globalOptions ?? new Dictionary<string, string>(),
+                globalOptions ?? new Dictionary<string, string> { ["build_property.AssemblyMetaNamespace"] = "" },
                 fileOptions));
         driver = driver.RunGenerators(compilation);
         var result = driver.GetRunResult();
@@ -251,7 +251,7 @@ internal static class GeneratorTestHost
         IReadOnlyDictionary<string, string>? globalOptions = null,
         IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>? fileOptions = null)
     {
-        var provider = new TestAnalyzerConfigOptionsProvider(globalOptions ?? new Dictionary<string, string>(), fileOptions);
+        var provider = new TestAnalyzerConfigOptionsProvider(globalOptions ?? new Dictionary<string, string> { ["build_property.AssemblyMetaNamespace"] = "" }, fileOptions);
         var parseOptions = new CSharpParseOptions(LanguageVersion.CSharp12);
         var compilation = CSharpCompilation.Create(
             "incremental",
@@ -305,7 +305,7 @@ internal static class GeneratorTestHost
         IReadOnlyDictionary<string, string>? globalOptions = null,
         IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>? fileOptions = null)
     {
-        var provider = new TestAnalyzerConfigOptionsProvider(globalOptions ?? new Dictionary<string, string>(), fileOptions);
+        var provider = new TestAnalyzerConfigOptionsProvider(globalOptions ?? new Dictionary<string, string> { ["build_property.AssemblyMetaNamespace"] = "" }, fileOptions);
         var compilation = CSharpCompilation.Create(
             "incremental",
             new[] { CSharpSyntaxTree.ParseText("class A {}") },

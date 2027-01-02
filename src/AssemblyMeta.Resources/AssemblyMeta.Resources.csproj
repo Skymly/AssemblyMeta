@@ -6,7 +6,7 @@
     <AssemblyMetaVisualBasicGeneratorProject>$(MSBuildThisFileDirectory)..\AssemblyMeta.Resources.VisualBasic.Generator\AssemblyMeta.Resources.VisualBasic.Generator.csproj</AssemblyMetaVisualBasicGeneratorProject>
     <AssemblyMetaVisualBasicGeneratorProjectDir>$(MSBuildThisFileDirectory)..\AssemblyMeta.Resources.VisualBasic.Generator\</AssemblyMetaVisualBasicGeneratorProjectDir>
     <AssemblyMetaVisualBasicGeneratorAssembly>AssemblyMeta.Resources.VisualBasic.Generator.dll</AssemblyMetaVisualBasicGeneratorAssembly>
-    <AssemblyMetaBuildTransitiveDir>$(MSBuildThisFileDirectory)</AssemblyMetaBuildTransitiveDir>
+    <AssemblyMetaBuildDir>$(MSBuildThisFileDirectory)</AssemblyMetaBuildDir>
     <AssemblyMetaPackageReadme>$(MSBuildThisFileDirectory)README.md</AssemblyMetaPackageReadme>
     <PackageId>AssemblyMeta.Resources</PackageId>
     <Description>Generates EmbeddedResource items as AssemblyMeta.Resources with Text, GetBytes and GetStream accessors. / 把 EmbeddedResource 生成为 AssemblyMeta.Resources，提供 Text、GetBytes 与 GetStream。</Description>

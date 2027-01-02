@@ -3,9 +3,6 @@
   <Import Project="$(MSBuildThisFileDirectory)AssemblyMeta.Namespace.props" Condition="'$(_AssemblyMetaNamespacePropsImported)' != 'true'" />
   <ItemGroup>
     <CompilerVisibleProperty Include="AssemblyMeta_GitPayload" />
-
-    <PackageReference Update="AssemblyMeta.Git" PrivateAssets="all" />
-    <PackageReference Update="AssemblyMeta" PrivateAssets="all" />
   </ItemGroup>
 
   <!--

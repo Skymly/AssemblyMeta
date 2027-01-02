@@ -4,3 +4,6 @@ samples/AssemblyMeta.Sample/Content/Docs/*.txt text eol=crlf
 samples/AssemblyMeta.Sample/Content/Docs/*.md text eol=crlf
 samples/linked/Readme.txt text eol=crlf
 samples/VisualBasic/Content/Note.txt text eol=lf
+
+# 仓库中同时保留 LF 和 CRLF。检查行尾空白时将 CR 视为换行的一部分。
+* whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol

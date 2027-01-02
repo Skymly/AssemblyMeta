@@ -12,7 +12,7 @@ using Microsoft.CodeAnalysis.VisualBasic;
 
 namespace AssemblyMeta.Generator.Tests;
 
-public class VisualBasicEmissionTests
+public partial class VisualBasicEmissionTests
 {
     [Fact]
     public void Same_constants_resx_and_resource_values_match_csharp()
@@ -243,9 +243,10 @@ public class VisualBasicEmissionTests
         return (string)note.GetProperty("Text", BindingFlags.Public | BindingFlags.Static)!.GetValue(null)!;
     }
 
-    private static Assembly CompileCSharp(string source, string assemblyName, string? resourceName = null, byte[]? resourceBytes = null)
+    private static Assembly CompileCSharp(string source, string assemblyName, string? resourceName = null, byte[]? resourceBytes = null,
+        Microsoft.CodeAnalysis.CSharp.LanguageVersion language = Microsoft.CodeAnalysis.CSharp.LanguageVersion.CSharp12)
     {
-        var tree = CSharpSyntaxTree.ParseText(source, new CSharpParseOptions(Microsoft.CodeAnalysis.CSharp.LanguageVersion.CSharp12));
+        var tree = CSharpSyntaxTree.ParseText(source, new CSharpParseOptions(language));
         var compilation = CSharpCompilation.Create(
             assemblyName,
             new[] { tree },
@@ -254,13 +255,13 @@ public class VisualBasicEmissionTests
         return Emit(compilation, assemblyName, resourceName, resourceBytes);
     }
 
-    private static Assembly CompileVisualBasic(string source, string assemblyName, string? resourceName = null, byte[]? resourceBytes = null)
+    private static Assembly CompileVisualBasic(string source, string assemblyName, string? resourceName = null, byte[]? resourceBytes = null, bool infer = true)
     {
         var options = new VisualBasicCompilationOptions(
                 OutputKind.DynamicallyLinkedLibrary,
                 optionStrict: OptionStrict.On,
                 optionExplicit: true,
-                optionInfer: true)
+                optionInfer: infer)
             .WithGlobalImports(GlobalImport.Parse("Microsoft.VisualBasic"));
         var tree = VisualBasicSyntaxTree.ParseText(source);
         var compilation = VisualBasicCompilation.Create(assemblyName, new[] { tree }, References(), options);

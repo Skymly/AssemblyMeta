@@ -1,5 +1,13 @@
 # AssemblyMeta.AssemblyInfo
 
+```bash
+dotnet add package AssemblyMeta.AssemblyInfo --version 1.2.1
+```
+
+C# and VB use separate generators (Roslyn 4.11+). The default namespace is `RootNamespace`. For C# top-level statements, import that namespace first. An explicit blank `AssemblyMetaNamespace` selects the global namespace.
+
+C# 与 VB 分别使用独立生成器（Roslyn 4.11+）。默认使用 `RootNamespace`，C# 顶层语句需引入该命名空间。项目里显式留空 `AssemblyMetaNamespace` 时使用全局命名空间。
+
 Projects the 9 SDK-generated assembly attributes as `AssemblyMeta.Info` constants at compile time.
 
 ```csharp

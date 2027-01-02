@@ -281,7 +281,7 @@ public class PayloadAndEmitterTests
     }
 
     [Fact]
-    public void Resource_manifest_names_are_trimmed()
+    public void Resource_manifest_names_preserve_significant_spaces()
     {
         var result = MemberNames.Name(new MemberNameRequest
         {
@@ -299,8 +299,8 @@ public class PayloadAndEmitterTests
         });
 
         var member = Assert.Single(result.Members);
-        Assert.Equal("Host.License.md", member.ManifestName);
-        Assert.Equal("Host.License.md", member.Value);
+        Assert.Equal("  Host.License.md  ", member.ManifestName);
+        Assert.Equal("  Host.License.md  ", member.Value);
         Assert.Empty(result.TaskDiagnostics);
     }
 

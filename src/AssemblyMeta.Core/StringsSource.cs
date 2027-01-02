@@ -32,33 +32,40 @@ public static class StringsSource
         return Finish(prepared.Diagnostics, new VisualBasicSourceEmitter().EmitStrings(prepared.Model));
     }
 
+    // Decide from metadata before asking the host for the text. An outside file
+    // without Link still has to reach Prepare so it can issue AM0010.
+    public static bool IsExcluded(ResxFileInput file)
+        => IsFalse(file.AssemblyMetaStrings) || IsTrue(file.WithCulture)
+            || (string.IsNullOrEmpty(file.WithCulture) && TryPath(file, out var path)
+                && StringResourceNaming.IsSatellitePath(path));
+
+    private static bool TryPath(ResxFileInput file, out string path)
+    {
+        if (FileConstantNaming.TryCreate(new FileConstantNaming.Input(
+            file.RelativeDir ?? "", file.Filename ?? "", file.Extension ?? "", file.Link ?? "", ""), out var named))
+        {
+            path = named.Value;
+            return true;
+        }
+
+        path = "";
+        return false;
+    }
+
     private static PreparedStrings Prepare(string? ns, string? visibility, IReadOnlyList<ResxFileInput> files)
     {
         var diagnostics = new List<DiagnosticReport>();
         var inputs = new List<StringNameInput>();
         foreach (var file in files ?? Array.Empty<ResxFileInput>())
         {
-            if (IsFalse(file.AssemblyMetaStrings))
+            if (IsExcluded(file))
             {
                 continue;
             }
 
-            if (!FileConstantNaming.TryCreate(
-                    new FileConstantNaming.Input(
-                        file.RelativeDir ?? "",
-                        file.Filename ?? "",
-                        file.Extension ?? "",
-                        file.Link ?? "",
-                        ""),
-                    out var namedPath))
+            if (!TryPath(file, out var namedPath))
             {
                 inputs.Add(new StringNameInput { OutsideWithoutLink = true, Spec = file.Path });
-                continue;
-            }
-
-            var withCulture = file.WithCulture;
-            if (IsTrue(withCulture) || (string.IsNullOrEmpty(withCulture) && StringResourceNaming.IsSatellitePath(namedPath.Value)))
-            {
                 continue;
             }
 
@@ -72,31 +79,35 @@ public static class StringsSource
                 continue;
             }
 
-            if (!ResxReader.TryRead(file.Xml, out var entries, out var skipped, out var error))
+            if (!ResxReader.TryRead(file.Xml, out var entries, out var skipped, out _, out var position))
             {
+                var message = string.IsNullOrWhiteSpace(file.Xml)
+                    ? $"Cannot parse resx {file.Path}: empty content. Add a <root/> element. / 无法解析 resx {file.Path}：内容为空。请添加 <root/> 根元素。"
+                    : $"Cannot parse resx {file.Path}. Fix the XML syntax and check matching tags. / 无法解析 resx {file.Path}。请修复 XML 语法并检查起止标签是否匹配。";
                 diagnostics.Add(new DiagnosticReport(
                     "AM0011",
                     "Cannot parse resx / resx 无法解析",
-                    "Cannot parse resx " + file.Path + ": " + (error ?? "") + " / 无法解析 resx " + file.Path + "：" + (error ?? ""),
-                    DiagnosticSeverityKind.Error) { File = file.Path });
+                    message,
+                    DiagnosticSeverityKind.Error) { File = file.Path, Position = position });
                 continue;
             }
 
-            foreach (var skippedName in skipped)
+            foreach (var item in skipped)
             {
                 diagnostics.Add(new DiagnosticReport(
                     "AM0007",
                     "Skipped non-string entry / 已跳过非字符串项",
-                    "Skipped non-string entry “" + skippedName + "” in resx. / 已跳过 resx 中的非字符串项“" + skippedName + "”。",
-                    DiagnosticSeverityKind.Warning) { File = file.Path });
+                    $"Skipped non-string entry “{item.Name}” in {file.Path}. Check type and mimetype. / 已跳过 {file.Path} 中的非字符串项“{item.Name}”。请检查 type 和 mimetype。",
+                    DiagnosticSeverityKind.Warning) { File = file.Path, Position = item.Position });
             }
 
             foreach (var entry in entries)
             {
                 inputs.Add(new StringNameInput
                 {
-                    LogicalPath = namedPath.Value,
+                    LogicalPath = namedPath,
                     Key = entry.Name,
+                    Position = entry.Position,
                     Value = entry.Value,
                     Comment = entry.Comment,
                     Spec = file.Path,

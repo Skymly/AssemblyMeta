@@ -75,7 +75,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           Remove-Item Env:GITHUB_REF -ErrorAction SilentlyContinue
-          ./eng/verify.ps1
+          ./eng/verify.ps1 -RunName release-verify
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: 准备发行说明
@@ -136,7 +136,7 @@ jobs:
             'AssemblyMeta'
           )
           foreach ($id in $ids) {
-            $path = Join-Path .\artifacts\packages "$id.$version.nupkg"
+            $path = Join-Path .\artifacts\release-verify\artifacts\packages "$id.$version.nupkg"
             if (-not (Test-Path -LiteralPath $path)) {
               throw "找不到要发布的包：$path"
             }

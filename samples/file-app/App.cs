@@ -1,4 +1,5 @@
-#:package AssemblyMeta.Project@1.2.0
+#:package AssemblyMeta.Project@1.2.1
+#:property PublishAot=false
 #:property BannerTitle=from-file
 #:property ProjectProperty=BannerTitle
 #:property EnableSourceControlManagerQueries=false

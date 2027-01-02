@@ -9,11 +9,42 @@
 
 [ThisAssembly](https://clarius.org/ThisAssembly) に着想を得た Roslyn インクリメンタルソースジェネレーターです。MSBuild・アセンブリ・Git・リソース・文字列のメタ情報をコンパイル時に C# / Visual Basic の厳密型定数として生成し、MIT ライセンスで実行時リフレクションのボイラープレートを排除します。
 
+空のディレクトリに `QuickStart.csproj` または `QuickStart.vbproj` と、対応する `Program.cs` または `Program.vb` を保存します。`dotnet run -c Release` で `1.0.0.0 00:00:30` が出力されます。最初の値はサンプルのアセンブリバージョンです。
+
+1.2.1 をローカルで試す場合は検証済みのソースを選択し、直接参照に `PrivateAssets="all"` を指定します。メタパッケージはこのプロジェクトで 7 個のジェネレーターを有効にし、参照元では再生成しません。
+
+```xml
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
+    <OptionStrict>On</OptionStrict>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="AssemblyMeta" Version="1.2.1" PrivateAssets="all" />
+    <Constant Include="Http.TimeoutSeconds" Type="int" Value="30" />
+  </ItemGroup>
+</Project>
+```
+
 ```csharp
-// Assembly.GetExecutingAssembly().GetCustomAttribute<AssemblyVersionAttribute>()... の代わりに
-// クラスは既定で RootNamespace に生成されます。トップレベルステートメントではその名前空間を using してください。
+using System;
+using QuickStart;
+
 var version = AssemblyMeta.Info.Version;
 var timeout = TimeSpan.FromSeconds(AssemblyMeta.Constants.Http.TimeoutSeconds);
+Console.WriteLine($"{version} {timeout}");
+```
+
+```vb
+Module Program
+    Sub Main()
+        Dim version As String = AssemblyMeta.Info.Version
+        Dim timeout As System.TimeSpan = System.TimeSpan.FromSeconds(AssemblyMeta.Constants.Http.TimeoutSeconds)
+        System.Console.WriteLine($"{version} {timeout}")
+    End Sub
+End Module
 ```
 
 ## インストール
@@ -21,7 +52,7 @@ var timeout = TimeSpan.FromSeconds(AssemblyMeta.Constants.Http.TimeoutSeconds);
 メタパッケージ（または後述の各サブパッケージ）をインストールします：
 
 ```bash
-dotnet add package AssemblyMeta
+dotnet add package AssemblyMeta --version 1.2.1
 ```
 
 ## 概要
@@ -41,7 +72,7 @@ dotnet add package AssemblyMeta
 |---|---|---|
 | ライセンス | ソース MIT；2.1 以降の NuGet パッケージは OSMF EULA 付属（導入時同意・収益利用者の保守料あり；技術的強制はなく自前ビルドは自由） | SPDX `MIT`；同意不要・費用なし |
 | インクリメンタル入力 | AdditionalTexts と AnalyzerConfigOptions、さらに ParseOptions を結合 | 1 つのペイロード文字列と言語バージョン（Strings は resx AdditionalFiles + スカラー）；全 7 ジェネレーターにキャッシュテストあり |
-| 改行コード | 生成ソースと複数行定数値がビルド OS に依存（Windows は CRLF、Linux は LF） | 常に `\n`；OS 間で出力が同一 |
+| 改行コード | 生成ソースと複数行定数値がビルド OS に依存（Windows は CRLF、Linux は LF） | C# 11 以降の複数行文字列と VB は CRLF と CR を LF に変換します。以前の C# のエスケープ文字列は CR を保持します。 |
 | Strings | 実行時リソース解決；サテライトカルチャ対応；`{0}` や名前付きプレースホルダーから引数付きメソッド生成 | コンパイル時定数；プレースホルダーはリテラル維持；サテライト resx は対象外 |
 | メンバー形状 | `internal` は常に `const`；`public` は `=>` プロパティ | 非定数型は `static readonly`；`public` ではすべてフィールドとなり属性引数には使用不可 |
 | 名前空間 | 未設定・空文字のどちらもグローバル | 未設定時は `RootNamespace`；明示的な空文字のみグローバル |
@@ -74,31 +105,13 @@ dotnet add package AssemblyMeta
 
 ## アーキテクチャ
 
-各サブパッケージは 2 つのプロジェクトで構成されます：
+各サブパッケージはパッケージ作成用の `AssemblyMeta.X.csproj`、C# 用の `AssemblyMeta.X.Generator.csproj`、VB 用の独立した `AssemblyMeta.X.VisualBasic.Generator.csproj` で構成されます。コンパイラは `roslyn4.11/cs` または `roslyn4.11/vb` から対応するアナライザーと `AssemblyMeta.Core` を読み込みます。コンパイラ API の下限は 4.11.0 です。
 
-- `AssemblyMeta.X.csproj` — パッケージング：アナライザー DLL と `buildTransitive` 配下の props/targets を同梱
-- `AssemblyMeta.X.Generator.csproj` — `Microsoft.CodeAnalysis.CSharp` を参照する `netstandard2.0` アナライザー
-
-データフロー：
-
-```
-MSBuild props/targets
-  → CompilerVisibleProperty / CompilerVisibleItemMetadata
-  → AnalyzerConfigOptions（build_property.* / build_metadata.*）
-  → IncrementalGenerator が読み取り
-  → C# ソース生成（AssemblyMeta partial class）
-```
-
-主なポイント：
-
-- `buildTransitive` により、`PackageReference` を記述したプロジェクトへ props/targets が渡されます。アナライザーはその層に留まり、さらにそれを参照するプロジェクトへは波及しません
-- 6 つのペイロードジェネレーターは 1 本のペイロード文字列と C# 言語バージョンのみをインクリメンタル入力とします。Strings は `.resx` の `AdditionalFiles` と 2 つのスカラープロパティを入力とします
-- C# と Visual Basic はそれぞれ独立したジェネレーターを持ち、言語ディスパッチ層は設けません。`SourceEmission.Emit` は引き続き C# 専用で、VB アセンブリは `analyzers/dotnet/roslyn4.11/vb` に配置されます
+6 領域はそれぞれ Base64 ペイロードを受け取り、C# では言語バージョンも参照します。Strings は `AdditionalFiles` からニュートラル resx を読み込みます。`AM0012` は Strings の可視性が無効な場合の警告、`AM0013` は VB で扱えない型やリテラルのエラーです。VB での拡張には `Friend Partial Module AssemblyMeta` を使います。公開時は定数が `Shared ReadOnly` フィールドになります。
 
 ## テスト方針
 
-- 単体テスト：Roslyn コンパイルアサーション（`Microsoft.CodeAnalysis.CSharp` でジェネレーターを駆動し、出力構文木を検証）
-- E2E：`samples/` のサンプルプロジェクトを実際に `dotnet build` し、コンパイル結果内の定数値を検証
+`./eng/verify.ps1` は C# と VB をコンパイルし、ローカルの 8 パッケージを検証してサンプルと本ページのコードを実行します。検証済みパッケージと SHA-256 一覧は `artifacts/verify-<id>/` に保存されます。
 
 ## リリース・参考
 
