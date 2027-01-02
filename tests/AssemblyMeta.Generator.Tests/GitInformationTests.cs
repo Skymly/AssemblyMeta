@@ -329,6 +329,70 @@ public class GitInformationTests
         }
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Detached_HEAD_has_no_branch_and_never_overrides_CI_or_explicit_input(bool linked)
+    {
+        var folder = Directory.CreateTempSubdirectory("am-detached");
+        try
+        {
+            var dotGit = Path.Combine(folder.FullName, ".git");
+            var git = linked ? Path.Combine(folder.FullName, "metadata") : dotGit;
+            Directory.CreateDirectory(git);
+            if (linked)
+                File.WriteAllText(dotGit, "gitdir: metadata\n");
+
+            const string commit = "0123456789abcdef0123456789abcdef01234567";
+            File.WriteAllText(Path.Combine(git, "HEAD"), commit + "\n");
+            GitResolution Resolve(string? branch = null, string? ci = null) => GitInformation.Resolve(new GitResolveRequest
+            {
+                QueriesEnabled = true,
+                SourceRevisionId = commit,
+                RepositoryRoot = folder.FullName,
+                RepositoryBranch = branch,
+                Ci = new Dictionary<string, string?> { ["GITHUB_REF"] = ci },
+            });
+
+            var detached = Resolve();
+            AssertSame(detached);
+            Assert.Equal("", detached.Generated.Branch);
+            Assert.Equal(commit, detached.Generated.Commit);
+            Assert.Equal("pr15", Resolve(ci: "refs/pull/15/merge").Generated.Branch);
+            Assert.Equal("manual", Resolve("manual", "refs/pull/15/merge").Generated.Branch);
+            File.WriteAllText(Path.Combine(git, "HEAD"), "ref: refs/heads/topic\n");
+            Assert.Equal("topic", Resolve().Generated.Branch);
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Omitting_the_generated_root_keeps_SDK_properties_and_pending_values()
+    {
+        GitResolution Resolve(string root, bool emit, bool queries = true) => GitInformation.Resolve(new GitResolveRequest
+        {
+            QueriesEnabled = queries,
+            EmitRoot = emit,
+            RepositoryRoot = root,
+            RepositoryCommit = "0123456789abcdef",
+            RepositoryBranch = "main",
+        });
+        var normal = Resolve("a", true);
+        var a = Resolve("a", false);
+        var b = Resolve("b", false);
+        Assert.Equal("a/", normal.Generated.Root);
+        Assert.Equal("a/", a.Properties.Root);
+        Assert.Equal("b/", b.Properties.Root);
+        Assert.Equal("", a.Generated.Root);
+        Assert.Equal("", b.Generated.Root);
+        Assert.Equal(normal.Generated.Commit, a.Generated.Commit);
+        Assert.Equal(normal.Generated.Branch, a.Generated.Branch);
+        AssertPending(Resolve("a", false, false).Generated);
+    }
+
     [Fact]
     public void Nested_source_root_is_ignored()
     {

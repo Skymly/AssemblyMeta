@@ -1,7 +1,7 @@
 # AssemblyMeta.Git
 
 ```bash
-dotnet add package AssemblyMeta.Git --version 1.2.1
+dotnet add package AssemblyMeta.Git --version 1.3.0
 ```
 
 C# and VB use separate generators (Roslyn 4.11+). The default namespace is `RootNamespace`. For C# top-level statements, import that namespace first. An explicit blank `AssemblyMetaNamespace` selects the global namespace.
@@ -41,3 +41,9 @@ Branch sources: GitHub Actions, Azure DevOps, GitLab, AppVeyor, TeamCity, Travis
 下游 targets 可以依赖 `InitializeGitInformation`，读取同名 MSBuild 属性：`RepositoryCommit`、`RepositorySha`、`RepositoryRoot`、`RepositoryUrl`、`RepositoryBranch`。
 
 分支来源：GitHub Actions、Azure DevOps、GitLab、AppVeyor、TeamCity、Travis CI、CircleCI、Jenkins，以及 Buddy。
+
+The default `Git.Root` includes the checkout path. Set `AssemblyMetaGitEmitRoot=false` for an empty generated root without changing the SDK repository path. With no override or CI branch, local detached HEAD yields an empty branch.
+
+显式指定的 `RepositoryBranch` 优先于 CI 环境变量，最后才读取本地 Git。无覆盖且没有 CI 分支变量时，本地 detached HEAD 的 `Git.Branch` 返回空字符串 `""`，提交号仍由 `Git.Commit` 提供。
+
+默认的 `Git.Root` 包含检出目录的绝对路径。要让不同目录的生成结果一致，请固定 `RepositoryRoot`，或设 `EnableSourceControlManagerQueries=false` 关闭查询并使用占位值。也可设置 `AssemblyMetaGitEmitRoot=false`，仅将查询开启时生成的 `Git.Root` 置为空字符串。默认值为 `true`，不影响 SDK 的 `RepositoryRoot` 或其他 Git 字段。

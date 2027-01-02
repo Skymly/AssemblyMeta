@@ -24,6 +24,7 @@
     <ProjectReference Include="..\..\src\AssemblyMeta.Git.Generator\AssemblyMeta.Git.Generator.csproj" />
     <ProjectReference Include="..\..\src\AssemblyMeta.Resources.Generator\AssemblyMeta.Resources.Generator.csproj" />
     <ProjectReference Include="..\..\src\AssemblyMeta.Strings.Generator\AssemblyMeta.Strings.Generator.csproj" />
+    <ProjectReference Include="..\..\src\AssemblyMeta.AssemblyInfo.VisualBasic.Generator\AssemblyMeta.AssemblyInfo.VisualBasic.Generator.csproj" />
     <ProjectReference Include="..\..\src\AssemblyMeta.Constants.VisualBasic.Generator\AssemblyMeta.Constants.VisualBasic.Generator.csproj" />
     <ProjectReference Include="..\..\src\AssemblyMeta.Strings.VisualBasic.Generator\AssemblyMeta.Strings.VisualBasic.Generator.csproj" />
     <ProjectReference Include="..\..\src\AssemblyMeta.Resources.VisualBasic.Generator\AssemblyMeta.Resources.VisualBasic.Generator.csproj" />

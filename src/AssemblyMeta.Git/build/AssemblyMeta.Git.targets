@@ -29,6 +29,7 @@
           Condition="Exists('$(_AssemblyMetaGitTasksAssembly)')">
     <ResolveGitInformation
       QueriesEnabled="$(EnableSourceControlManagerQueries)"
+      EmitRoot="$(AssemblyMetaGitEmitRoot)"
       RepositoryCommit="$(RepositoryCommit)"
       RepositorySha="$(RepositorySha)"
       RepositoryRoot="$(RepositoryRoot)"

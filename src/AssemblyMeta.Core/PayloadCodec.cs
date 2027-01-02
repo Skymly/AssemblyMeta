@@ -28,7 +28,7 @@ public static class PayloadCodec
             throw new ArgumentNullException(nameof(model));
         }
 
-        return Encode(AssemblyInfoMagic, new[]
+        var fields = new List<string>(12)
         {
             model.Namespace ?? "",
             VisibilityToken(model.Visibility),
@@ -41,13 +41,21 @@ public static class PayloadCodec
             model.Version ?? "",
             model.InformationalVersion ?? "",
             model.FileVersion ?? "",
-        });
+        };
+        if (model.Trademark is null)
+        {
+            return Encode(AssemblyInfoMagic, fields);
+        }
+
+        fields.Add(model.Trademark);
+        return Encode(AssemblyInfoMagic, fields, version: 2);
     }
 
     public static bool TryDecodeAssemblyInfo(string? payload, out AssemblyInfoModel model)
     {
         model = new AssemblyInfoModel();
-        if (!TryDecode(payload, AssemblyInfoMagic, out var fields) || fields.Count != 11)
+        if (!TryDecode(payload, AssemblyInfoMagic, out var fields, out var version) ||
+            fields.Count != (version == 1 ? 11 : 12))
         {
             return false;
         }
@@ -70,6 +78,7 @@ public static class PayloadCodec
             Version = fields[8],
             InformationalVersion = fields[9],
             FileVersion = fields[10],
+            Trademark = version == 2 ? fields[11] : null,
         };
         return true;
     }

@@ -12,6 +12,8 @@ public sealed class GitResolveRequest
 {
     public bool QueriesEnabled { get; init; }
 
+    public bool EmitRoot { get; init; } = true;
+
     public string? RepositoryCommit { get; init; }
 
     public string? RepositorySha { get; init; }
@@ -142,7 +144,7 @@ public static class GitInformation
             {
                 Commit = properties.Commit,
                 Sha = properties.Sha,
-                Root = properties.Root,
+                Root = request.EmitRoot ? properties.Root : "",
                 Url = properties.Url,
                 Branch = properties.Branch,
                 Unavailable = properties.Commit.Length == 0,
@@ -388,7 +390,7 @@ public static class GitInformation
         var head = root + ".git/HEAD";
         if (File.Exists(head))
         {
-            return NormalizeBranch(File.ReadAllText(head));
+            return ReadHeadBranch(head);
         }
 
         var gitFile = root.TrimEnd('/') + "/.git";
@@ -422,7 +424,14 @@ public static class GitInformation
             return "";
         }
 
-        return NormalizeBranch(File.ReadAllText(worktreeHead));
+        return ReadHeadBranch(worktreeHead);
+    }
+
+    private static string ReadHeadBranch(string path)
+    {
+        // Only symbolic refs identify a branch. A detached HEAD contains an object ID.
+        var head = File.ReadAllText(path).Trim();
+        return head.StartsWith("ref:", StringComparison.Ordinal) ? NormalizeBranch(head) : "";
     }
 
     private static bool TryPullRequestNumber(string? reference, out string number)

@@ -13,6 +13,8 @@ public sealed class ResolveGitInformation : Microsoft.Build.Utilities.Task
 {
     public string? QueriesEnabled { get; set; }
 
+    public string? EmitRoot { get; set; }
+
     public string? RepositoryCommit { get; set; }
 
     public string? RepositorySha { get; set; }
@@ -89,6 +91,7 @@ public sealed class ResolveGitInformation : Microsoft.Build.Utilities.Task
             var result = GitInformation.Resolve(new GitResolveRequest
             {
                 QueriesEnabled = TaskSupport.IsTrue(QueriesEnabled),
+                EmitRoot = !TaskSupport.IsFalse(EmitRoot),
                 RepositoryCommit = RepositoryCommit,
                 RepositorySha = RepositorySha,
                 RepositoryRoot = RepositoryRoot,

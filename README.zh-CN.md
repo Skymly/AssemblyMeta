@@ -1,5 +1,7 @@
 # AssemblyMeta
 
+从 **1.3.0** 开始，设置 `AssemblyMetaIncludeTrademark=true` 可生成 `AssemblyMeta.Info.Trademark`，默认仍为九字段。参阅[迁移指南](docs/migration.md)、[诊断索引](docs/diagnostics.md)和[兼容矩阵](docs/compatibility.md)。
+
 [English](README.md) | **简体中文** | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md)
 
 [![Verify](https://github.com/Skymly/AssemblyMeta/actions/workflows/verify.yml/badge.svg)](https://github.com/Skymly/AssemblyMeta/actions/workflows/verify.yml)
@@ -11,7 +13,7 @@
 
 在空目录保存 `QuickStart.csproj` 或 `QuickStart.vbproj` 和对应的 `Program.cs` 或 `Program.vb`。运行 `dotnet run -c Release`，预期输出 `1.0.0.0 00:00:30`。第一项为示例程序集版本。
 
-在本地验证 1.2.1 时，请选择已核验的包源。请为直接引用保留 `PrivateAssets="all"`。元包在当前项目启用七个生成器，下游项目不会重复生成。
+在本地验证 1.3.0 时，请选择已核验的包源。请为直接引用保留 `PrivateAssets="all"`。元包在当前项目启用七个生成器，下游项目不会重复生成。
 
 ```xml
 <Project Sdk="Microsoft.NET.Sdk">
@@ -22,7 +24,7 @@
     <OptionStrict>On</OptionStrict>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="AssemblyMeta" Version="1.2.1" PrivateAssets="all" />
+    <PackageReference Include="AssemblyMeta" Version="1.3.0" PrivateAssets="all" />
     <Constant Include="Http.TimeoutSeconds" Type="int" Value="30" />
   </ItemGroup>
 </Project>
@@ -52,7 +54,7 @@ End Module
 安装元包（或按需安装下方任一子包）：
 
 ```bash
-dotnet add package AssemblyMeta --version 1.2.1
+dotnet add package AssemblyMeta --version 1.3.0
 ```
 
 ## 概览
@@ -82,7 +84,7 @@ dotnet add package AssemblyMeta --version 1.2.1
 | 诊断 | TA001–TA003 | `AM0001`–`AM0013`，分生成器与 MSBuild 两路 |
 | 发布 | 长期 `NUGET_API_KEY` | OIDC Trusted Publishing，限定推送者 |
 
-仍不做的：F#；Strings 没有本地化和带参格式化方法；`AssemblyMeta.Info` 固定九个字段，上游收集全部 `Assembly*` 特性；没有 `Root`/`RootComment`、`Kind`、Vsix、F#。文档站以中文为主，诊断是英中双语。
+仍不做的：F#；Strings 没有本地化和带参格式化方法；没有 `Root`/`RootComment`、`Kind`、Vsix、F#。文档站以中文为主，诊断是英中双语。
 
 ## 生成入口
 
@@ -95,7 +97,7 @@ dotnet add package AssemblyMeta --version 1.2.1
 | 包 | 功能 |
 |---|---|
 | `AssemblyMeta` | 元包，聚合下列七个子包 |
-| `AssemblyMeta.AssemblyInfo` | 九个程序集信息常量 |
+| `AssemblyMeta.AssemblyInfo` | 默认九项，可选第十项 `Info.Trademark` |
 | `AssemblyMeta.Constants` | `<Constant>` / `<FileConstant>` MSBuild 项 → 强类型常量 |
 | `AssemblyMeta.Project` | `<ProjectProperty>` opt-in 项目属性常量 |
 | `AssemblyMeta.Metadata` | `<AssemblyMetadata>` 项常量 |

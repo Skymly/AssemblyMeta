@@ -187,14 +187,11 @@ public class NamespaceResolutionTests
                 start.ArgumentList.Add(arg);
             }
 
-            using var process = Process.Start(start) ?? throw new InvalidOperationException("无法启动 dotnet。");
-            var stdout = process.StandardOutput.ReadToEnd();
-            var stderr = process.StandardError.ReadToEnd();
-            process.WaitForExit();
+            var result = ChildProcess.Run(start, target);
             var resolvedPath = Path.Combine(dir, "resolved.txt");
             var resolved = File.Exists(resolvedPath) ? ReadResolved(resolvedPath) : "<missing>";
-            Assert.True(process.ExitCode == 0, stdout + Environment.NewLine + stderr + Environment.NewLine + resolved);
-            Assert.DoesNotContain("MSB4011", stdout + stderr, StringComparison.Ordinal);
+            Assert.True(result.ExitCode == 0, result.Text + Environment.NewLine + resolved);
+            Assert.DoesNotContain("MSB4011", result.Text, StringComparison.Ordinal);
             return resolved;
         }
         finally

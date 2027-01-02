@@ -1,7 +1,7 @@
 # AssemblyMeta.Project
 
 ```bash
-dotnet add package AssemblyMeta.Project --version 1.2.1
+dotnet add package AssemblyMeta.Project --version 1.3.0
 ```
 
 C# and VB use separate generators (Roslyn 4.11+). The default namespace is `RootNamespace`. For C# top-level statements, import that namespace first. An explicit blank `AssemblyMetaNamespace` selects the global namespace.

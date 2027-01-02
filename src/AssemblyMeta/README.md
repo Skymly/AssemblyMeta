@@ -3,7 +3,7 @@
 Meta-package. Referencing it is equivalent to referencing `AssemblyMeta.AssemblyInfo`, `AssemblyMeta.Constants`, `AssemblyMeta.Project`, `AssemblyMeta.Metadata`, `AssemblyMeta.Git`, `AssemblyMeta.Resources` and `AssemblyMeta.Strings` together.
 
 ```xml
-<PackageReference Include="AssemblyMeta" Version="1.2.1" PrivateAssets="all" />
+<PackageReference Include="AssemblyMeta" Version="1.3.0" PrivateAssets="all" />
 ```
 
 C# projects get `static partial class AssemblyMeta`. Visual Basic projects get `Friend Partial Module AssemblyMeta` from a separate generator. It uses the project's `RootNamespace` when `$(AssemblyMetaNamespace)` is unset; an explicit blank value means the global namespace. `$(AssemblyMetaVisibility)` can be set to `public`; the default is `internal`. Eligible types are `const`, everything else is `static readonly`. Under `public` members become `static readonly` fields so callers cannot bake values into their own assembly.
@@ -21,3 +21,7 @@ C# 顶层语句需引入根命名空间。单文件应用仅支持 C#。编译�
 Keep `PrivateAssets="all"` on direct references. The meta-package forwards all seven generators to this project. A project reference does not enable generation downstream.
 
 请在直接引用上保留 `PrivateAssets="all"`。元包把七个生成器交给本项目，下游项目引用不会启用生成。
+
+Set `AssemblyMetaIncludeTrademark=true` to add `Info.Trademark` to the default nine members in 1.3.0. An unset trademark gives an empty string.
+
+1.3.0 默认生成九项。设置 `AssemblyMetaIncludeTrademark=true` 可追加 `Info.Trademark`，缺值时为空字符串。
