@@ -18,7 +18,7 @@ internal static class ResourceNaming
             return false;
         }
 
-        record = new ResourceRecord(constant.Name, manifestName.Trim(), input.Comment ?? "");
+        record = new ResourceRecord(constant.Name, manifestName, input.Comment ?? "");
         return true;
     }
 

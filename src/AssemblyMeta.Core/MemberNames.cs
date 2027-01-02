@@ -207,8 +207,9 @@ public static class MemberNames
         foreach (var item in request.Resources)
         {
             var spec = item.Spec ?? "";
-            var manifest = (item.ManifestName ?? "").Trim();
-            if (manifest.Length == 0)
+            // LogicalName is a lookup key. The compiler keeps its surrounding spaces.
+            var manifest = item.ManifestName ?? "";
+            if (string.IsNullOrWhiteSpace(manifest))
             {
                 taskDiagnostics.Add(Warning("AM0009", "Embedded resource skipped / 嵌入资源已跳过", "Embedded resource “" + spec + "” has no manifest name and was skipped. / 嵌入资源“" + spec + "”没有清单名，已跳过。") with { File = spec });
                 continue;

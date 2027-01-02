@@ -535,7 +535,7 @@ internal sealed class CSharpSourceEmitter
             WriteNestedClassOpen(builder, indent, child.Identifier, summary);
             if (child.Leaf is not null && child.Children.Count == 0)
             {
-                WriteResourceMembers(builder, indent + 1, child.Leaf, manifest);
+                WriteResourceMembers(builder, indent + 1, child.Leaf, manifest, child.Identifier);
             }
             else
             {
@@ -557,19 +557,20 @@ internal sealed class CSharpSourceEmitter
         return resource.Comment.Trim() + " " + manifest;
     }
 
-    private static void WriteResourceMembers(StringBuilder builder, int indent, ResourceRecord resource, string manifest)
+    private static void WriteResourceMembers(StringBuilder builder, int indent, ResourceRecord resource, string manifest, string identifier)
     {
         var literal = CSharpLiteral.EscapedString(resource.ManifestName ?? "");
-        Line(builder, indent, "private static string _text;");
+        var cache = Bare(identifier) == "_text" ? "_text_" : "_text";
+        Line(builder, indent, "private static string " + cache + ";");
         Line(builder, indent, "public static string Text");
         Line(builder, indent, "{");
         Line(builder, indent + 1, "get");
         Line(builder, indent + 1, "{");
-        Line(builder, indent + 2, "var value = _text;");
+        Line(builder, indent + 2, "var value = " + cache + ";");
         Line(builder, indent + 2, "if (value == null)");
         Line(builder, indent + 2, "{");
         Line(builder, indent + 3, "value = " + manifest + ".ReadText(" + literal + ");");
-        Line(builder, indent + 3, "_text = value;");
+        Line(builder, indent + 3, cache + " = value;");
         Line(builder, indent + 2, "}");
         Line(builder, indent + 2, "return value;");
         Line(builder, indent + 1, "}");

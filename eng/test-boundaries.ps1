@@ -53,6 +53,7 @@ $projects = foreach ($lang in 'cs','vb') {
         $lib = (New-Item -ItemType Directory "$dir/Lib$name/Docs").Parent.FullName
         $app = (New-Item -ItemType Directory "$dir/Friend$name").FullName
         'ok' | Set-Content "$lib/System.txt" -NoNewline
+        'cached' | Set-Content "$lib/_text.txt" -NoNewline
         'hi' | Set-Content "$lib/Docs/Manifest.txt" -NoNewline
         '<root><data name="Key"><value>A&#x7F;B</value></data></root>' | Set-Content "$lib/Strings.resx"
         '<root><data name="Other"><value>hello</value></data></root>' | Set-Content "$lib/Msg.resx"
@@ -64,7 +65,8 @@ $projects = foreach ($lang in 'cs','vb') {
     <InternalsVisibleTo Include="Friend$name" />
     <Constant Include="Hidden" Value="works" />
     <Constant Include="NullChar" Type="char" Value="'\0'" />
-    <EmbeddedResource Include="System.txt" LogicalName="alias" />
+    <EmbeddedResource Include="System.txt" LogicalName="  alias  " />
+    <EmbeddedResource Include="_text.txt" />
     <EmbeddedResource Include="Docs/Manifest.txt" ManifestResourceName="IgnoredBase" />
     <EmbeddedResource Update="Strings.resx" Link="A#B/Strings.resx" />
     <EmbeddedResource Update="Msg.resx" AssemblyMetaResource="true" />
@@ -100,7 +102,7 @@ using var compiled = R.Msg.GetStream();
 using var reader = new System.Resources.ResourceReader(compiled);
 var entries = reader.GetEnumerator();
 return Probe.AssemblyMeta.Constants.Hidden == "works" && value == "A\u007fB"
-    && R.System.Text == "ok" && stream.Length == 2 && R.Msg.GetBytes().Length == compiled.Length
+    && R.System.Text == "ok" && R._text.Text == "cached" && stream.Length == 2 && R.Msg.GetBytes().Length == compiled.Length
     && entries.MoveNext() && (string)entries.Value == "hello" ? 0 : 1;
 '@ | Set-Content "$app/Program.cs"
         } else {
@@ -114,7 +116,7 @@ Module Program
               reader As New Global.System.Resources.ResourceReader(compiled)
             Dim entries As Global.System.Collections.IDictionaryEnumerator = reader.GetEnumerator()
             Return If(AssemblyMeta.Constants.Hidden = "works" AndAlso value = ("A" & ChrW(127) & "B") AndAlso
-                R.System.Text = "ok" AndAlso stream.Length = 2 AndAlso R.Msg.GetBytes().Length = compiled.Length AndAlso
+                R.System.Text = "ok" AndAlso R._text.Text = "cached" AndAlso stream.Length = 2 AndAlso R.Msg.GetBytes().Length = compiled.Length AndAlso
                 entries.MoveNext() AndAlso CStr(entries.Value) = "hello", 0, 1)
         End Using
     End Function
